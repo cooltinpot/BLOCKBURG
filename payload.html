@@ -195,6 +195,10 @@ table.sb tr.dead td{opacity:.5}
 #admin .opt.small{font-size:13px;padding:4px 8px}
 #admin .tune{display:grid;grid-template-columns:34px 1fr 52px;gap:4px 8px;align-items:center;font-weight:700;font-size:14px}
 #admin .tune input{accent-color:var(--gold);width:100%}
+#admin select{width:100%;font:inherit;font-weight:700;padding:6px;background:#221d18;color:var(--tan);border:2px solid var(--edge);border-radius:6px}
+#admin .bal{display:grid;gap:4px;margin:6px 0}#admin .bal label{display:grid;grid-template-columns:1fr 84px 70px;gap:6px;align-items:center;font-size:13px;font-weight:700}
+#admin .bal input{width:100%;font:inherit;padding:3px 6px;background:#221d18;color:var(--tan);border:2px solid var(--edge);border-radius:5px}
+#admin .bal label.chg span{color:var(--gold)}#admin .bal em{font-style:normal;font-size:11px;color:var(--tan-dim)}
 #admin .tune output{font-variant-numeric:tabular-nums;text-align:right;color:var(--tan-dim)}
 #admin .info{font-size:13px;color:var(--tan-dim);font-weight:600;font-variant-numeric:tabular-nums;margin-top:10px;line-height:1.5}
 #admin textarea{width:100%;height:44px;background:#221d18;color:var(--tan);border:1px solid var(--edge);border-radius:6px;font:12px/1.3 ui-monospace,Consolas,monospace;margin-top:6px;resize:none}
@@ -386,14 +390,70 @@ const W = {
   knife:       { name: 'Knife', kind: 'melee', dmg: 40, rate: 0.8, vm: 'knife', stab: true },
   // Demoman shield (worn, never held): right click charges
   tideturner:  { name: 'Tide Turner', kind: 'shield', clip: 0, reserve: 0, vm: 'shield', shield: true, chargeTime: 1.5, recharge: 12, resist: 0.15, bash: 50, refill: 75 },
+  // ---- unlocks (every number here can be changed live in the Test Range's Balance lab) ----
+  forcenature: { name: 'Force-A-Nature', kind: 'hitscan', pellets: 12, dmg: 5.4, spread: 0.06, rate: 0.3125, clip: 2, reserve: 32, reload: 1.4, snd: 'shotgun', vm: 'shotgun', range: 40, kb: 9, selfKb: 7.5, noPump: true },
+  sandman:     { name: 'Sandman', kind: 'melee', dmg: 35, rate: 0.5, vm: 'bat', ball: true, ballSpeed: 30, ballDmg: 15, ballRecharge: 10, stunMin: 1, stunMax: 4, stunSlow: 0.5, hpMod: -15 },
+  directhit:   { name: 'Direct Hit', kind: 'proj', proj: 'rocket', dmg: 112, radius: 0.9, speed: 37.6, rate: 0.8, clip: 4, reserve: 20, reload: 0.8, each: true, snd: 'rocket', vm: 'rocket', miniAir: true },
+  blackbox:    { name: 'Black Box', kind: 'proj', proj: 'rocket', dmg: 90, radius: 2.9, speed: 20.9, rate: 0.8, clip: 3, reserve: 20, reload: 0.8, each: true, snd: 'rocket', vm: 'rocket', healOnHit: 20 },
+  flaregun:    { name: 'Flare Gun', kind: 'proj', proj: 'flare', dmg: 30, speed: 28, rate: 0.25, clip: 1, reserve: 16, reload: 1.75, snd: 'pipe', vm: 'pistol', burn: 7, critBurning: true },
+  axtinguisher:{ name: 'Axtinguisher', kind: 'melee', dmg: 44, rate: 0.8, vm: 'fireaxe', burnCrit: true, extinguish: true },
+  lochnload:   { name: 'Loch-n-Load', kind: 'proj', proj: 'pipe', dmg: 100, radius: 2.9, speed: 28.75, rate: 0.6, clip: 3, reserve: 16, reload: 0.6, each: true, snd: 'pipe', vm: 'grenade', shatter: true, bldMul: 1.2 },
+  natascha:    { name: 'Natascha', kind: 'minigun', pellets: 4, dmg: 6.75, spread: 0.065, rate: 0.105, clip: 0, reserve: 200, snd: 'minigun', vm: 'minigun', range: 45, slowAmt: 0.35, slowDur: 0.35, lowHpResist: 0.2 },
+  gru:         { name: 'Gloves of Running Urgently', kind: 'melee', dmg: 49, rate: 0.8, vm: 'fists', speedMul: 1.3, drain: 6, drainFloor: 0.4 },
+  frontierjustice: { name: 'Frontier Justice', kind: 'hitscan', pellets: 10, dmg: 6, spread: 0.05, rate: 0.625, clip: 3, reserve: 32, reload: 0.5, each: true, snd: 'shotgun', vm: 'shotgun', range: 40, noRandomCrits: true, revengePerKill: 2, revengeMin: 1, revengeMax: 35 },
+  kritzkrieg:  { name: 'Kritzkrieg', kind: 'medigun', clip: 0, reserve: 0, vm: 'medigun', uberRate: 1.25, kritz: true },
+  huntsman:    { name: 'Huntsman', kind: 'bow', proj: 'arrow', dmgMin: 50, dmgMax: 120, speedMin: 18, speedMax: 36, draw: 1, rate: 0.5, clip: 0, reserve: 12, vm: 'sniper', drawSlow: 0.55 },
+  ambassador:  { name: 'Ambassador', kind: 'hitscan', pellets: 1, dmg: 34, spread: 0.012, rate: 0.6, clip: 6, reserve: 24, reload: 1.13, snd: 'revolver', vm: 'revolver', range: 60, headCrit: true, recover: 0.95 },
 };
+// the numbers above as shipped, and any changes made in the Balance lab (saved in this browser)
+const W_DEFAULT = JSON.parse(JSON.stringify(W));
+const BAL_KEY = 'bw_balance';
+function balLoad() { try { return JSON.parse(localStorage.getItem(BAL_KEY) || '{}') || {}; } catch (e) { return {}; } }
+function balSave(o) { try { localStorage.setItem(BAL_KEY, JSON.stringify(o)); } catch (e) {} }
+{ const o = balLoad(); for (const id in o) if (W[id]) for (const k in o[id]) if (typeof W_DEFAULT[id][k] === 'number') W[id][k] = o[id][k]; }
 // Unlocks: what can go in each class's slots (stock first). Classes not listed only have their stock weapons.
-const LOADOUT_OPTS = { demo: [null, ['sticky', 'tideturner'], null] };
+const LOADOUT_OPTS = {
+  scout: [['scattergun', 'forcenature'], null, ['bat', 'sandman']],
+  soldier: [['rocket', 'directhit', 'blackbox'], null, null],
+  pyro: [null, ['shotgun', 'flaregun'], ['fireaxe', 'axtinguisher']],
+  demo: [['grenade', 'lochnload'], ['sticky', 'tideturner'], null],
+  heavy: [['minigun', 'natascha'], null, ['fists', 'gru']],
+  engineer: [['shotgun', 'frontierjustice'], null, null],
+  medic: [null, ['medigun', 'kritzkrieg'], null],
+  sniper: [['sniper', 'huntsman'], null, null],
+  spy: [['revolver', 'ambassador'], null, null],
+};
 // The item descriptions shown in the loadout menu: [good, bad] lines, TF2 style
 const ITEM_INFO = {
   tideturner: { type: 'Level 1 Shield', alt: 'Alt-Fire: Charge toward your enemies and remove debuffs. Gain a mini-crit melee strike after charging at distance.',
     good: ['Full turning control while charging', '+15% fire damage resistance on wearer', '+15% explosive damage resistance on wearer', 'Melee kills refill 75% of your charge meter'],
     bad: ['Taking damage while shield charging reduces remaining charging time', 'Charge impact damage maxes out at a mini-crit'] },
+  forcenature: { type: 'Level 10 Scattergun', alt: 'Shoot it in mid-air to blast yourself backward.',
+    good: ['Knockback on the target and shooter', '+50% faster firing speed', '+20% bullets per shot'], bad: ['-66% clip size', '-10% damage penalty', 'Reloads both shells at once (1.4 s)'] },
+  sandman: { type: 'Level 15 Bat', alt: 'Alt-Fire: Launches a ball that slows opponents. Longer throws stun for longer.',
+    good: ['Ball recharges in 10 seconds', 'Stun: -50% move speed for 1 to 4 seconds'], bad: ['-15 max health on wearer'] },
+  directhit: { type: 'Level 1 Rocket Launcher', alt: '',
+    good: ['+25% damage bonus', '+80% projectile speed', 'Mini-crits targets that are in the air'], bad: ['-70% explosion radius'] },
+  blackbox: { type: 'Level 5 Rocket Launcher', alt: '',
+    good: ['On hit: +20 health'], bad: ['-25% clip size'] },
+  flaregun: { type: 'Level 10 Flare Gun', alt: 'Single shot. Lights enemies on fire.',
+    good: ['100% critical hit vs burning players', 'Sets enemies on fire for 7 seconds'], bad: ['Slow single-shot reload', 'Only 30 damage'] },
+  axtinguisher: { type: 'Level 10 Fire Axe', alt: '',
+    good: ['100% critical hit vs burning players', 'Puts out the fire on whoever it hits'], bad: ['-33% damage vs players who aren\'t burning'] },
+  lochnload: { type: 'Level 10 Grenade Launcher', alt: '',
+    good: ['+25% projectile speed', '+20% damage vs buildings'], bad: ['-25% clip size', 'Grenades shatter on surfaces (no bouncing)'] },
+  natascha: { type: 'Level 5 Minigun', alt: '',
+    good: ['On hit: slows the target', '20% damage resistance while spun up and under 50% health'], bad: ['-25% damage penalty'] },
+  gru: { type: 'Level 10 Fists', alt: '',
+    good: ['+30% faster move speed while active'], bad: ['Drains 6 health per second while active (stops at 40%)', '-25% damage penalty'] },
+  frontierjustice: { type: 'Level 5 Shotgun', alt: '',
+    good: ['Revenge crits: when your sentry is destroyed, gain 2 crits for every kill it got'], bad: ['-50% clip size', 'No random critical hits', 'Lose stored crits when you die'] },
+  kritzkrieg: { type: 'Level 8 Medi Gun', alt: 'Alt-Fire: ÜberCharge, which gives you and your patient 100% crits for 8 seconds.',
+    good: ['+25% ÜberCharge rate', 'ÜberCharge grants 100% critical chance'], bad: ['ÜberCharge does NOT make you invulnerable'] },
+  huntsman: { type: 'Level 10 Bow', alt: 'Hold to draw the bow, let go to shoot. A full draw hits harder and flies faster.',
+    good: ['Headshots are critical hits', 'Damage grows with the draw: 50 to 120'], bad: ['Slower movement while the bow is drawn', 'Only 12 arrows'] },
+  ambassador: { type: 'Level 5 Revolver', alt: '',
+    good: ['Headshots are critical hits (wait a second between shots for full accuracy)'], bad: ['-15% damage penalty', '-20% slower firing speed'] },
 };
 // your saved loadout choices, per class: { demo: ['grenade', 'tideturner', 'bottle'], ... }
 const MY_LOADOUT = (() => { try { return JSON.parse(localStorage.getItem('bw_loadout') || '{}') || {}; } catch (e) { return {}; } })();
@@ -1824,7 +1884,7 @@ function pyroLoops() {
     if (p.burnT > now && p.cls !== 'pyro') clipLoop('burn' + p.id, P.burn, true, mine ? null : chest(p), mine ? 0.5 : 0.65);
     // Heavy's minigun: the firing loop while shooting, the barrel whir while spun up and holding fire
     if (p.cls === 'heavy' && p.spin >= 1 && AU.mini) {
-      const shooting = curW(p) === 'minigun' && (mine ? p.inp.fire && p.ws[0].reserve > 0 : now - (p.fireT ?? -9) < 0.16);
+      const shooting = W[curW(p)].kind === 'minigun' && (mine ? p.inp.fire && p.ws[0].reserve > 0 : now - (p.fireT ?? -9) < 0.16);
       if (shooting) clipLoop('mshot' + p.id, AU.mini.shoot, true, mine ? null : muzzle(p), mine ? 0.5 : 0.9, GUN_RANGE);
       else clipLoop('mspin' + p.id, AU.mini.spin, true, mine ? null : p.pos, mine ? 0.45 : 0.6);
     }
@@ -3593,6 +3653,57 @@ function buildVM(wid, team, noArms, cls) {
   let base = [0.15, -0.17, -0.52], rot = [0, 0, 0], scale = 1;
   switch (kind) {
     case 'shotgun': {
+      if (wid === 'forcenature') {
+        // Force-A-Nature: a sawn-off side-by-side, fat short barrels, curved pistol-grip stock,
+        // engraved brass sideplates, a top lever and a hinge pin, two triggers
+        const WD = M.lwood;
+        B(g, WD, 0.06, 0.085, 0.22, 0, -0.04, 0.2); B(g, WD, 0.058, 0.07, 0.12, 0, -0.085, 0.33, -0.32);
+        B(g, M.rubber, 0.062, 0.12, 0.018, 0, -0.09, 0.4, -0.22);
+        for (let i = 0; i < 4; i++) B(g, M.dwood, 0.061, 0.004, 0.08, 0, -0.07 + i * 0.013, 0.17);
+        B(g, M.blued, 0.075, 0.08, 0.16, 0, 0, 0.02);
+        for (const s of [1, -1]) {
+          B(g, M.brass, 0.002, 0.05, 0.11, s * 0.038, -0.005, 0.03);
+          for (let i = 0; i < 5; i++) Sp(g, M.gun, 0.004, s * 0.039, -0.022 + (i % 2) * 0.02, -0.01 + i * 0.018);
+          screw(g, s * 0.038, 0.02, 0.07);
+        }
+        B(g, M.steel, 0.012, 0.012, 0.06, 0.02, 0.045, 0.07, 0, -0.45);
+        C(g, M.steel, 0.012, 0.085, 0, -0.03, -0.065, 'x');
+        for (const x of [-0.024, 0.024]) { C(g, M.steel, 0.024, 0.42, x, 0.015, -0.27); C(g, M.chrome, 0.027, 0.014, x, 0.015, -0.48); C(g, M.rubber, 0.017, 0.004, x, 0.015, -0.488); }
+        B(g, M.blued, 0.014, 0.01, 0.4, 0, 0.043, -0.27); Sp(g, M.brass, 0.008, 0, 0.052, -0.46);
+        B(g, M.gun, 0.03, 0.026, 0.4, 0, -0.012, -0.27);
+        for (const z of [-0.4, -0.12]) B(g, M.brass, 0.1, 0.056, 0.018, 0, 0.012, z);
+        B(g, WD, 0.072, 0.045, 0.17, 0, -0.03, -0.2);
+        for (let i = 0; i < 3; i++) B(g, M.dwood, 0.074, 0.004, 0.03, 0, -0.03, -0.25 + i * 0.045);
+        trigger(g, -0.046, 0.07); trigger(g, -0.046, 0.035);
+        rightArm(0, -0.085, 0.11); leftArm(0, -0.05, -0.2);
+        parts.tipO = [0, 0.015, -0.49];
+        break;
+      }
+      if (wid === 'frontierjustice') {
+        // Frontier Justice: a long lever-era scattergun with a brass receiver, a team inlay and the
+        // tally notches carved into the stock for every sentry it avenged
+        const WD = M.wood;
+        B(g, WD, 0.062, 0.095, 0.24, 0, -0.04, 0.18); B(g, WD, 0.058, 0.075, 0.15, 0, -0.085, 0.31, -0.24);
+        B(g, M.leather, 0.064, 0.13, 0.02, 0, -0.07, 0.39, -0.12); B(g, M.brass, 0.066, 0.012, 0.03, 0, -0.005, 0.38);
+        for (let i = 0; i < 7; i++) for (const s of [1, -1]) B(g, M.dwood, 0.002, 0.026, 0.005, s * 0.032, -0.04, 0.11 + i * 0.02);
+        B(g, M.team, 0.064, 0.018, 0.13, 0, -0.012, 0.2);
+        B(g, M.brass, 0.072, 0.092, 0.2, 0, 0, -0.02); B(g, M.gun, 0.074, 0.03, 0.12, 0, 0.012, -0.03);
+        for (const s of [1, -1]) { for (let i = 0; i < 6; i++) Sp(g, M.dwood, 0.004, s * 0.037, -0.03 + (i % 3) * 0.02, -0.08 + Math.floor(i / 3) * 0.06); screw(g, s * 0.036, 0.025, 0.05); }
+        B(g, M.steel, 0.074, 0.02, 0.05, 0, -0.03, 0.03);
+        C(g, M.steel, 0.022, 0.72, 0, 0.03, -0.46); C(g, M.chrome, 0.024, 0.014, 0, 0.03, -0.82); C(g, M.rubber, 0.015, 0.004, 0, 0.03, -0.828);
+        C(g, M.gun, 0.016, 0.52, 0, -0.012, -0.37); C(g, M.brass, 0.018, 0.02, 0, -0.012, -0.63);
+        for (const z of [-0.7, -0.45]) B(g, M.brass, 0.05, 0.075, 0.02, 0, 0.01, z);
+        B(g, M.steel, 0.03, 0.015, 0.012, 0, 0.058, 0.02); B(g, M.steel, 0.006, 0.012, 0.006, -0.01, 0.07, 0.02); B(g, M.steel, 0.006, 0.012, 0.006, 0.01, 0.07, 0.02);
+        B(g, M.brass, 0.006, 0.022, 0.006, 0, 0.055, -0.79);
+        trigger(g, -0.046, 0.04);
+        parts.pump = grp(0, -0.02, -0.33); parts.pumpZ = -0.33;
+        C(parts.pump, WD, 0.036, 0.19, 0, 0, 0);
+        for (let i = 0; i < 6; i++) R(parts.pump, M.dwood, 0.037, 0.08, 0, 0, -0.07 + i * 0.028);
+        R(parts.pump, M.brass, 0.037, 0.12, 0, 0, -0.095); R(parts.pump, M.brass, 0.037, 0.12, 0, 0, 0.095);
+        rightArm(0, -0.085, 0.09); leftArm(0, -0.045, 0, parts.pump);
+        parts.tipO = [0, 0.03, -0.83];
+        break;
+      }
       const sg = wid === 'scattergun', WD = sg ? M.lwood : M.wood;
       B(g, WD, 0.062, 0.09, 0.2, 0, -0.035, 0.17);
       B(g, WD, 0.06, 0.07, 0.14, 0, -0.07, 0.28, -0.22);
@@ -3620,6 +3731,25 @@ function buildVM(wid, team, noArms, cls) {
       break;
     }
     case 'pistol': {
+      if (wid === 'flaregun') {
+        // Flare Gun: a chunky orange signal pistol, wide bore, break-open hinge, warning band
+        const OR = S(0xe8742a, 0.3, 0.4), ORD = S(0xb24f18, 0.3, 0.45);
+        B(g, M.rubber, 0.05, 0.12, 0.066, 0, -0.07, 0.045, -0.22);
+        for (let i = 0; i < 5; i++) B(g, M.gun, 0.052, 0.004, 0.062, 0, -0.105 + i * 0.018, 0.05, -0.22);
+        B(g, M.steel, 0.054, 0.014, 0.07, 0, -0.13, 0.06, -0.22);
+        B(g, OR, 0.056, 0.062, 0.13, 0, -0.005, 0.0); B(g, ORD, 0.058, 0.014, 0.1, 0, 0.028, 0.0);
+        C(g, OR, 0.032, 0.2, 0, 0.02, -0.15); C(g, ORD, 0.036, 0.022, 0, 0.02, -0.25); C(g, M.rubber, 0.024, 0.004, 0, 0.02, -0.262);
+        C(g, ORD, 0.035, 0.016, 0, 0.02, -0.07); B(g, M.yellow, 0.066, 0.016, 0.03, 0, 0.02, -0.11);
+        for (let i = 0; i < 4; i++) B(g, M.gun, 0.067, 0.017, 0.004, 0, 0.02, -0.123 + i * 0.009, i * 0.6);
+        C(g, M.steel, 0.008, 0.07, 0, -0.012, -0.055, 'x'); for (const s of [1, -1]) Sp(g, M.chrome, 0.009, s * 0.035, -0.012, -0.055);
+        B(g, M.steel, 0.01, 0.014, 0.03, 0, 0.055, -0.23);
+        trigger(g, -0.02, 0.0);
+        parts.hammer = grp(0, 0.035, 0.06); B(parts.hammer, M.steel, 0.016, 0.04, 0.024, 0, 0.012, 0.005, 0.5);
+        rightArm(0, -0.07, 0.04); leftArm(-0.035, -0.09, 0.06);
+        base = [0.12, -0.15, -0.55];
+        parts.tipO = [0, 0.02, -0.265];
+        break;
+      }
       B(g, M.rubber, 0.05, 0.115, 0.065, 0, -0.065, 0.035, -0.18);
       for (let i = 0; i < 5; i++) B(g, M.gun, 0.052, 0.004, 0.06, 0, -0.1 + i * 0.018, 0.04, -0.18);
       B(g, M.gun, 0.048, 0.03, 0.15, 0, -0.01, -0.03);
@@ -3638,6 +3768,35 @@ function buildVM(wid, team, noArms, cls) {
       break;
     }
     case 'revolver': {
+      if (wid === 'ambassador') {
+        // Ambassador: polished steel, long ventilated barrel, ivory grips with a team medallion,
+        // a fluted chrome cylinder, ejector rod and a tall front sight
+        const IV = S(0xe8dfc8, 0.05, 0.38);
+        B(g, IV, 0.05, 0.12, 0.066, 0, -0.075, 0.055, -0.3);
+        for (const s of [1, -1]) { C(g, M.team, 0.014, 0.004, s * 0.026, -0.07, 0.05, 'x', 14); R(g, M.brass, 0.015, 0.2, s * 0.027, -0.07, 0.05, 'x'); }
+        B(g, M.chrome, 0.052, 0.012, 0.07, 0, -0.135, 0.075, -0.3);
+        B(g, M.steel, 0.046, 0.065, 0.13, 0, 0.005, -0.005); B(g, M.chrome, 0.046, 0.02, 0.06, 0, 0.042, -0.005);
+        for (const s of [1, -1]) for (let i = 0; i < 6; i++) Sp(g, M.blued, 0.003, s * 0.024, -0.015 + (i % 2) * 0.02, -0.05 + Math.floor(i / 2) * 0.03);
+        parts.cyl = grp(0, 0.005, -0.02); parts.cyl.rotation.x = AX;
+        C(parts.cyl, M.chrome, 0.042, 0.075, 0, 0, 0, 'y');
+        for (let i = 0; i < 6; i++) {
+          const a = i / 6 * Math.PI * 2;
+          C(parts.cyl, M.rubber, 0.009, 0.077, Math.cos(a) * 0.026, 0, Math.sin(a) * 0.026, 'y', 8);
+          B(parts.cyl, M.steel, 0.008, 0.055, 0.008, Math.cos(a + 0.52) * 0.041, 0, Math.sin(a + 0.52) * 0.041);
+        }
+        B(g, M.steel, 0.03, 0.04, 0.34, 0, 0.03, -0.24); C(g, M.steel, 0.017, 0.34, 0, 0.03, -0.24);
+        B(g, M.blued, 0.012, 0.012, 0.34, 0, 0.056, -0.24);
+        for (let i = 0; i < 6; i++) B(g, M.rubber, 0.013, 0.006, 0.02, 0, 0.056, -0.11 - i * 0.045);
+        B(g, M.steel, 0.006, 0.024, 0.012, 0, 0.068, -0.4);
+        C(g, M.chrome, 0.006, 0.2, 0, 0.005, -0.15); Sp(g, M.chrome, 0.008, 0, 0.005, -0.25);
+        C(g, M.chrome, 0.02, 0.012, 0, 0.03, -0.41); C(g, M.rubber, 0.009, 0.004, 0, 0.03, -0.418);
+        trigger(g, -0.03, 0.02);
+        parts.hammer = grp(0, 0.04, 0.055); B(parts.hammer, M.chrome, 0.014, 0.04, 0.025, 0, 0.012, 0.005, 0.5);
+        rightArm(0, -0.085, 0.065);
+        base = [0.13, -0.15, -0.58];
+        parts.tipO = [0, 0.03, -0.42];
+        break;
+      }
       B(g, M.wood, 0.05, 0.12, 0.065, 0, -0.075, 0.055, -0.3);
       Sp(g, M.brass, 0.008, 0.026, -0.07, 0.05); Sp(g, M.brass, 0.008, -0.026, -0.07, 0.05);
       B(g, M.blued, 0.046, 0.065, 0.13, 0, 0.005, -0.005);
@@ -3677,6 +3836,36 @@ function buildVM(wid, team, noArms, cls) {
       break;
     }
     case 'minigun': {
+      if (wid === 'natascha') {
+        // Natascha: the barrels spin inside a vented shroud, a grey-green body with a team plate,
+        // a big belt drum feeding brass rounds, carry handle and side grips
+        const NB = S(0x5a5d52, 0.5, 0.4), NB2 = S(0x44473e, 0.5, 0.45);
+        parts.barrels = grp(0, 0, -0.32);
+        for (let i = 0; i < 6; i++) {
+          const a = i / 6 * Math.PI * 2, x = Math.cos(a) * 0.05, y = Math.sin(a) * 0.05;
+          C(parts.barrels, M.steel, 0.017, 0.66, x, y, 0, 'z', 10); C(parts.barrels, M.rubber, 0.01, 0.004, x, y, -0.332, 'z', 8);
+        }
+        C(parts.barrels, M.blued, 0.026, 0.7, 0, 0, 0);
+        C(g, NB, 0.1, 0.34, 0, 0, -0.47); C(g, M.steel, 0.104, 0.02, 0, 0, -0.645); C(g, NB2, 0.104, 0.03, 0, 0, -0.3);
+        for (let r = 0; r < 2; r++) for (let i = 0; i < 8; i++) { const a = i / 8 * Math.PI * 2 + r * 0.39; B(g, M.rubber, 0.012, 0.012, 0.05, Math.cos(a) * 0.1, Math.sin(a) * 0.1, -0.4 - r * 0.12, 0, 0, a); }
+        B(g, NB, 0.28, 0.26, 0.34, 0, 0, 0.1); B(g, M.team, 0.284, 0.05, 0.2, 0, 0.06, 0.12);
+        B(g, NB2, 0.29, 0.03, 0.34, 0, -0.1, 0.1);
+        for (const [x, y] of [[0.14, 0.11], [-0.14, 0.11], [0.14, -0.11], [-0.14, -0.11]]) for (const z of [-0.04, 0.12, 0.26]) Sp(g, M.brass, 0.012, x, y, z);
+        C(g, NB2, 0.11, 0.06, 0, 0, -0.08);
+        B(g, M.steel, 0.025, 0.12, 0.025, 0, 0.18, -0.02); B(g, M.steel, 0.025, 0.12, 0.025, 0, 0.18, 0.2); B(g, M.rubber, 0.04, 0.04, 0.26, 0, 0.25, 0.09);
+        for (const s of [1, -1]) { B(g, M.steel, 0.06, 0.02, 0.02, s * 0.17, -0.02, 0.1); B(g, M.rubber, 0.035, 0.12, 0.035, s * 0.2, -0.08, 0.1); }
+        C(g, M.drum, 0.11, 0.12, -0.2, -0.1, 0.16, 'x'); C(g, M.drumD, 0.113, 0.02, -0.2, -0.1, 0.16, 'x');
+        for (let i = 0; i < 5; i++) { B(g, M.brass, 0.014, 0.05, 0.014, -0.12 + i * 0.02, -0.14, 0.04 + i * 0.006, 0.3); C(g, M.gun, 0.008, 0.012, -0.12 + i * 0.02, -0.11, 0.04 + i * 0.006, 'y', 8); }
+        parts.poses = {
+          idle: { base: [0.165, -0.365, -0.575], rot: [1.5, -0.13, -0.06], r: [0.2, -0.1, 0.1], l: [0, 0.265, 0.09] },
+          spun: { base: [0.17, -0.39, -0.575], rot: [0.22, 0.08, 0.41], r: [0.2, -0.1, 0.125], l: [-0.03, 0.265, 0.13] },
+        };
+        parts.lShoulder = new V3(-0.5, -0.3, 0.32);
+        rightArm(...parts.poses.idle.r); leftArm(...parts.poses.idle.l, null, parts.lShoulder);
+        base = parts.poses.idle.base.slice(); rot = parts.poses.idle.rot.slice(); scale = 0.78;
+        parts.tipO = [0, 0, -0.66];
+        break;
+      }
       parts.barrels = grp(0, 0, -0.32);
       for (let i = 0; i < 6; i++) {
         const a = i / 6 * Math.PI * 2, x = Math.cos(a) * 0.058, y = Math.sin(a) * 0.058;
@@ -3705,6 +3894,36 @@ function buildVM(wid, team, noArms, cls) {
       break;
     }
     case 'sniper': {
+      if (wid === 'huntsman') {
+        // Huntsman: a laminated recurve bow. Left fist on the leather-wrapped riser, the string
+        // pulled back to the right hand with an arrow nocked; drawing pulls both further back
+        const LAM = S(0x6a3e1e, 0.05, 0.45), LAM2 = S(0x9a6434, 0.05, 0.45), STR = S(0xe8e0c8, 0, 0.8);
+        const seg = (p, m, a, b, w, d) => { const o = new THREE.Mesh(GEO_BOX, m), dv = b.clone().sub(a), L = dv.length(); o.scale.set(w, d, L); o.position.copy(a).addScaledVector(dv, 0.5); o.quaternion.setFromUnitVectors(new V3(0, 0, 1), dv.normalize()); p.add(o); return o; };
+        const cy = -0.075, rz = -0.25;
+        B(g, LAM, 0.045, 0.22, 0.055, 0, cy, rz); B(g, M.leather, 0.05, 0.09, 0.06, 0, cy, rz);
+        for (let i = 0; i < 4; i++) B(g, M.dwood, 0.052, 0.006, 0.062, 0, cy - 0.035 + i * 0.023, rz);
+        B(g, M.brass, 0.048, 0.012, 0.058, 0, cy + 0.11, rz); B(g, M.brass, 0.048, 0.012, 0.058, 0, cy - 0.11, rz);
+        B(g, M.steel, 0.02, 0.012, 0.03, 0.025, cy + 0.06, rz - 0.01);
+        const up = [new V3(0, cy + 0.1, rz), new V3(0, cy + 0.26, rz + 0.03), new V3(0, cy + 0.4, rz + 0.1), new V3(0, cy + 0.5, rz + 0.2)];
+        const dn = up.map(v => new V3(0, cy - (v.y - cy), v.z));
+        for (const L of [up, dn]) for (let i = 0; i < 3; i++) { seg(g, i % 2 ? LAM2 : LAM, L[i], L[i + 1], 0.04 - i * 0.008, 0.016); }
+        for (const L of [up, dn]) { Sp(g, M.brass, 0.012, L[3].x, L[3].y, L[3].z); B(g, M.team, 0.034, 0.03, 0.02, 0, (L[2].y + L[1].y) / 2, (L[2].z + L[1].z) / 2); }
+        parts.bowStr = grp(0, 0, 0);
+        parts.bowTips = [up[3].clone(), dn[3].clone()];
+        const nock = new V3(0, cy - 0.005, 0.12);
+        parts.bowSegs = [seg(g, STR, up[3], nock, 0.004, 0.004), seg(g, STR, dn[3], nock, 0.004, 0.004)];
+        parts.bowSeg = seg; parts.bowNock = nock.clone();
+        parts.arrow = grp(0, cy - 0.005, 0, parts.bowStr);
+        C(parts.arrow, LAM2, 0.006, 0.66, 0, 0, -0.21, 'z', 8);
+        C(parts.arrow, M.steel, 0.014, 0.05, 0, 0, -0.565, 'z', 8, 0.05);
+        for (let i = 0; i < 3; i++) { const a = i / 3 * Math.PI * 2; B(parts.arrow, M.team, 0.002, 0.024, 0.07, Math.cos(a) * 0.01, Math.sin(a) * 0.01, 0.07, 0, 0, a); }
+        B(parts.arrow, M.white, 0.01, 0.01, 0.01, 0, 0, 0.115);
+        rightArm(0, -0.085, 0.13); leftArm(0, -0.075, -0.25);
+        parts.rhandZ = 0.13;
+        base = [0.07, -0.1, -0.7]; rot = [0.08, 0.32, -0.55]; scale = 0.9;
+        parts.tipO = [0, cy, -0.6];
+        break;
+      }
       B(g, M.wood, 0.058, 0.1, 0.34, 0, -0.035, 0.24); B(g, M.wood, 0.05, 0.04, 0.14, 0, 0.03, 0.27);
       B(g, M.rubber, 0.06, 0.12, 0.02, 0, -0.04, 0.415);
       B(g, M.wood, 0.062, 0.05, 0.38, 0, -0.035, -0.2);
@@ -3732,6 +3951,48 @@ function buildVM(wid, team, noArms, cls) {
       break;
     }
     case 'rocket': {
+      if (wid === 'directhit') {
+        // Direct Hit: a long slim tube with team bands, a square finned muzzle, a flared exhaust,
+        // a side scope and a yellow warning band
+        const DK = S(0x3a4048, 0.6, 0.35);
+        C(g, DK, 0.06, 1.05, 0, 0.06, -0.15);
+        for (const z of [-0.5, -0.25, 0.05, 0.3]) C(g, M.team, 0.064, 0.03, 0, 0.06, z);
+        C(g, M.yellow, 0.062, 0.02, 0, 0.06, -0.4);
+        B(g, DK, 0.15, 0.15, 0.12, 0, 0.06, -0.66); B(g, M.rubber, 0.11, 0.11, 0.004, 0, 0.06, -0.722); C(g, M.steel, 0.055, 0.02, 0, 0.06, -0.715);
+        for (let i = 0; i < 5; i++) B(g, M.steel, 0.158, 0.006, 0.08, 0, 0.0 + i * 0.03, -0.66);
+        for (const [x, y] of [[0.07, 0.13], [-0.07, 0.13], [0.07, -0.01], [-0.07, -0.01]]) Sp(g, M.chrome, 0.008, x, y, -0.6);
+        C(g, DK, 0.07, 0.1, 0, 0.06, 0.42, 'z', 18, 1.3); C(g, M.rubber, 0.09, 0.004, 0, 0.06, 0.471);
+        C(g, M.blued, 0.022, 0.22, 0.09, 0.12, -0.15); C(g, M.lens, 0.021, 0.004, 0.09, 0.12, -0.262); C(g, M.glass, 0.018, 0.004, 0.09, 0.12, -0.04);
+        B(g, M.gun, 0.03, 0.04, 0.03, 0.07, 0.1, -0.2); B(g, M.gun, 0.03, 0.04, 0.03, 0.07, 0.1, -0.1);
+        B(g, M.rubber, 0.045, 0.12, 0.055, 0, -0.04, 0.07, -0.2); B(g, M.gun, 0.06, 0.03, 0.12, 0, -0.005, 0.05); trigger(g, -0.02, 0.01);
+        B(g, M.rubber, 0.04, 0.1, 0.045, 0, -0.03, -0.22); B(g, M.gun, 0.06, 0.03, 0.08, 0, -0.005, -0.22);
+        B(g, M.leather, 0.03, 0.1, 0.2, 0.07, 0.06, 0.2);
+        rightArm(0, -0.09, 0.07); leftArm(0, -0.08, -0.22);
+        base = [0.19, -0.18, -0.56];
+        parts.tipO = [0, 0.06, -0.73];
+        break;
+      }
+      if (wid === 'blackbox') {
+        // Black Box: a boxy black launcher with bevelled edges, rivets, team bands, a glowing
+        // medical cross on the side and a three-port exhaust at the back
+        const BK = S(0x1d1e22, 0.55, 0.4), BK2 = S(0x2c2d33, 0.5, 0.45);
+        B(g, BK, 0.16, 0.16, 0.92, 0, 0.06, -0.12);
+        for (const s of [1, -1]) { B(g, BK2, 0.02, 0.17, 0.92, s * 0.08, 0.06, -0.12); B(g, BK2, 0.17, 0.02, 0.92, 0, 0.06 + s * 0.08, -0.12); }
+        for (const z of [-0.42, 0.18]) B(g, M.team, 0.168, 0.168, 0.05, 0, 0.06, z);
+        B(g, BK2, 0.19, 0.19, 0.08, 0, 0.06, -0.6); C(g, M.steel, 0.065, 0.02, 0, 0.06, -0.635); C(g, M.rubber, 0.055, 0.004, 0, 0.06, -0.646);
+        for (const z of [-0.5, -0.1, 0.25]) for (const [x, y] of [[0.085, 0.145], [-0.085, 0.145], [0.085, -0.025], [-0.085, -0.025]]) Sp(g, M.steel, 0.008, x, y, z);
+        const glowX = new THREE.MeshBasicMaterial({ color: T.main });
+        for (const s of [1, -1]) { B(g, M.glass, 0.004, 0.07, 0.07, s * 0.091, 0.06, -0.12); B(g, glowX, 0.002, 0.05, 0.016, s * 0.09, 0.06, -0.12); B(g, glowX, 0.002, 0.016, 0.05, s * 0.09, 0.06, -0.12); }
+        B(g, BK2, 0.18, 0.18, 0.06, 0, 0.06, 0.36);
+        for (const [x, y] of [[0, 0.1], [-0.04, 0.03], [0.04, 0.03]]) C(g, M.rubber, 0.026, 0.004, x, y, 0.391);
+        B(g, M.rubber, 0.045, 0.12, 0.055, 0, -0.04, 0.07, -0.2); B(g, M.gun, 0.06, 0.03, 0.12, 0, -0.005, 0.05); trigger(g, -0.02, 0.01);
+        B(g, M.rubber, 0.04, 0.1, 0.045, 0, -0.03, -0.22); B(g, M.gun, 0.06, 0.03, 0.08, 0, -0.005, -0.22);
+        B(g, M.leather, 0.03, 0.1, 0.2, 0.09, 0.06, 0.2);
+        rightArm(0, -0.09, 0.07); leftArm(0, -0.08, -0.22);
+        base = [0.2, -0.19, -0.56];
+        parts.tipO = [0, 0.06, -0.65];
+        break;
+      }
       C(g, M.olive, 0.075, 0.95, 0, 0.06, -0.12);
       for (const z of [-0.45, -0.2, 0.08, 0.28]) C(g, M.olive2, 0.08, 0.025, 0, 0.06, z);
       C(g, M.olive2, 0.1, 0.1, 0, 0.06, -0.62, 'z', 18, 0.75);
@@ -3749,6 +4010,33 @@ function buildVM(wid, team, noArms, cls) {
       break;
     }
     case 'grenade': {
+      if (wid === 'lochnload') {
+        // Loch-n-Load: a three-chamber drum with brass rims, a long banded barrel with a flared
+        // muzzle, dark wood furniture and a tartan sling
+        parts.drum = grp(0, -0.01, -0.03); parts.drum.rotation.x = AX;
+        C(parts.drum, M.blued, 0.09, 0.2, 0, 0, 0, 'y');
+        for (let i = 0; i < 3; i++) {
+          const a = i / 3 * Math.PI * 2 + Math.PI / 6;
+          C(parts.drum, M.rubber, 0.03, 0.202, Math.cos(a) * 0.048, 0, Math.sin(a) * 0.048, 'y', 12);
+          R(parts.drum, M.brass, 0.031, 0.12, Math.cos(a) * 0.048, 0.101, Math.sin(a) * 0.048, 'y');
+          const b = a + Math.PI / 3; B(parts.drum, M.steel, 0.014, 0.19, 0.03, Math.cos(b) * 0.088, 0, Math.sin(b) * 0.088, 0, -b, 0);
+        }
+        R(parts.drum, M.brass, 0.091, 0.06, 0, 0.1, 0, 'y'); R(parts.drum, M.brass, 0.091, 0.06, 0, -0.1, 0, 'y');
+        C(g, M.steel, 0.042, 0.5, 0, 0, -0.37); C(g, M.brass, 0.06, 0.07, 0, 0, -0.64, 'z', 18, 0.7); C(g, M.rubber, 0.04, 0.004, 0, 0, -0.676);
+        for (let i = 0; i < 3; i++) C(g, M.brass, 0.046, 0.016, 0, 0, -0.2 - i * 0.12);
+        B(g, M.gun, 0.075, 0.075, 0.12, 0, 0, 0.09);
+        B(g, M.dwood, 0.052, 0.095, 0.24, 0, -0.045, 0.22); B(g, M.rubber, 0.054, 0.105, 0.015, 0, -0.05, 0.345);
+        B(g, M.dwood, 0.047, 0.1, 0.05, 0, -0.085, 0.11, -0.25);
+        B(g, M.team, 0.012, 0.03, 0.42, 0.05, -0.07, 0.06);
+        for (let i = 0; i < 6; i++) B(g, M.yellow, 0.013, 0.031, 0.006, 0.05, -0.07, -0.12 + i * 0.07);
+        B(g, M.team, 0.013, 0.004, 0.42, 0.05, -0.064, 0.06);
+        trigger(g, -0.05, 0.07);
+        B(g, M.brass, 0.008, 0.03, 0.008, 0, 0.055, -0.6); B(g, M.steel, 0.03, 0.006, 0.006, 0, 0.13, -0.05);
+        rightArm(0, -0.095, 0.1); leftArm(0, -0.045, -0.32);
+        base = [0.17, -0.18, -0.56];
+        parts.tipO = [0, 0, -0.68];
+        break;
+      }
       parts.drum = grp(0, -0.01, -0.03); parts.drum.rotation.x = AX;
       C(parts.drum, M.gun, 0.095, 0.17, 0, 0, 0, 'y');
       for (let i = 0; i < 4; i++) {
@@ -3874,6 +4162,42 @@ function buildVM(wid, team, noArms, cls) {
       break;
     }
     case 'medigun': {
+      if (wid === 'kritzkrieg') {
+        // Kritzkrieg: a gunmetal housing with three gauges and team bands, lightning-bolt crit marks
+        // instead of crosses, a coil-wrapped emitter and a crystal tip that glows
+        const glowM = new THREE.MeshBasicMaterial({ color: T.main });
+        const GM = S(0x4a5058, 0.75, 0.3), GM2 = S(0x2e3238, 0.7, 0.35);
+        B(g, GM, 0.13, 0.12, 0.3, 0, -0.025, 0.04);
+        for (const s of [1, -1]) { B(g, GM2, 0.028, 0.028, 0.3, s * 0.055, 0.033, 0.04, 0, 0, Math.PI / 4); B(g, GM2, 0.028, 0.028, 0.3, s * 0.055, -0.083, 0.04, 0, 0, Math.PI / 4); }
+        B(g, GM, 0.09, 0.02, 0.3, 0, 0.043, 0.04);
+        for (const z of [-0.05, 0.13]) B(g, M.team, 0.134, 0.124, 0.03, 0, -0.025, z);
+        for (const s of [1, -1]) {
+          const zz = [[0, 0.02, 0.012, -0.02], [0.012, -0.004, 0.012, 0], [0, -0.024, 0.012, 0.02]];
+          for (const [dy, y, w, rzz] of zz) B(g, M.yellow, 0.003, 0.03, 0.012, s * 0.066, -0.04 + y, 0.04 + dy, rzz ? 0.6 : -0.6);
+          for (const [y, z] of [[0.03, -0.1], [0.03, 0.18], [-0.075, -0.1], [-0.075, 0.18]]) Sp(g, M.brass, 0.006, s * 0.066, y, z);
+        }
+        for (const [x, z] of [[0, 0.0], [-0.035, 0.1], [0.035, 0.1]]) { C(g, M.gun, 0.022, 0.015, x, 0.058, z, 'y'); C(g, M.white, 0.018, 0.002, x, 0.066, z, 'y'); C(g, M.glass, 0.018, 0.004, x, 0.068, z, 'y'); B(g, M.red, 0.003, 0.003, 0.016, x, 0.071, z, 0, 0.4 + x * 20); }
+        B(g, glowM, 0.016, 0.004, 0.12, 0, 0.054, -0.09);
+        B(g, GM, 0.1, 0.1, 0.06, 0, -0.02, -0.14); B(g, M.brass, 0.106, 0.106, 0.01, 0, -0.02, -0.112);
+        C(g, M.gun, 0.04, 0.03, 0, 0, -0.18, 'z', 18);
+        C(g, M.steel, 0.026, 0.2, 0, 0, -0.27, 'z', 18);
+        for (let i = 0; i < 9; i++) R(g, M.brass, 0.034, 0.12, 0, 0, -0.19 - i * 0.02);
+        R(g, M.chrome, 0.05, 0.07, 0, 0, -0.19); R(g, M.chrome, 0.05, 0.07, 0, 0, -0.36);
+        C(g, M.chrome, 0.045, 0.04, 0, 0, -0.38, 'z', 18, 0.6);
+        parts.glow = Sp(g, glowM, 0.04, 0, 0, -0.41);
+        C(g, M.steel, 0.028, 0.04, 0.05, -0.05, 0.2, 'z', 14);
+        for (let i = 0; i < 4; i++) R(g, M.gun, 0.024, 0.16, 0.05, -0.05, 0.225 + i * 0.018);
+        C(g, M.rubber, 0.02, 0.3, 0.05, -0.05, 0.37);
+        B(g, M.rubber, 0.04, 0.06, 0.05, 0, -0.1, -0.12); B(g, M.gun, 0.05, 0.012, 0.06, 0, -0.072, -0.12);
+        B(g, M.rubber, 0.045, 0.12, 0.05, 0, -0.12, 0.12, -0.25);
+        for (let i = 0; i < 3; i++) B(g, M.gun, 0.047, 0.008, 0.01, 0, -0.095 - i * 0.03, 0.093 + i * 0.008, -0.25);
+        trigger(g, -0.09, 0.06);
+        rightArm(0.095, -0.135, 0, [0.63, 0.01, 0], new V3(0.2, -0.42, 0.42));
+        leftArm(-0.075, 0.035, 0.055, null, new V3(-0.34, -0.42, 0.42), [0, 0, 0]);
+        base = [0.135, -0.225, -0.52]; rot = [0.39, 0.11, -0.01]; scale = 1;
+        parts.tipO = [0, 0, -0.42];
+        break;
+      }
       // Medi Gun: a bevelled white housing with the team band and a red cross each side, vents and
       // corner bolts, a glowing Über strip on top beside the gauge, the ringed emitter tube inside a
       // chrome cage ending in the glowing bulb, and the coiled hose connector at the back
@@ -3959,21 +4283,33 @@ function buildVM(wid, team, noArms, cls) {
       break;
     }
     case 'fists': {
+      const SKF = wid === 'gru' ? S(T.main, 0.1, 0.55) : M.skin, GRUY = S(0xe7c03e, 0.2, 0.5);
       parts.fistR = grp(0.02, 0, 0); parts.fistL = grp(-0.32, 0, 0);
       for (const [f, side] of [[parts.fistR, 1], [parts.fistL, -1]]) {
-        B(f, M.skin, 0.11, 0.11, 0.12, 0, 0, 0);
-        for (let i = 0; i < 4; i++) B(f, M.skin, 0.0285, 0.028, 0.03, -0.04 + i * 0.027, 0.03, -0.062);   // fingers overlap: no gaps
-        for (let i = 0; i < 4; i++) B(f, M.skin, 0.0285, 0.012, 0.04, -0.04 + i * 0.027, -0.035, -0.05);
+        B(f, SKF, 0.11, 0.11, 0.12, 0, 0, 0);
+        for (let i = 0; i < 4; i++) B(f, SKF, 0.0285, 0.028, 0.03, -0.04 + i * 0.027, 0.03, -0.062);   // fingers overlap: no gaps
+        for (let i = 0; i < 4; i++) B(f, SKF, 0.0285, 0.012, 0.04, -0.04 + i * 0.027, -0.035, -0.05);
         // thumb tucked like a real fist: from the inner side, folded across the front of the curled fingers
-        B(f, M.skin, 0.03, 0.035, 0.05, -0.056 * side, -0.022, -0.035);
-        B(f, M.skin, 0.064, 0.026, 0.026, -0.024 * side, -0.03, -0.076, 0, 0, 0.1 * side);
+        B(f, SKF, 0.03, 0.035, 0.05, -0.056 * side, -0.022, -0.035);
+        B(f, SKF, 0.064, 0.026, 0.026, -0.024 * side, -0.03, -0.076, 0, 0, 0.1 * side);
         B(f, M.sleeve, 0.12, 0.12, 0.42, 0, -0.02, 0.27); B(f, M.cuff, 0.13, 0.13, 0.045, 0, -0.02, 0.075);
+        if (wid === 'gru') { B(f, SKF, 0.13, 0.13, 0.1, 0, -0.005, 0.03); B(f, GRUY, 0.135, 0.135, 0.03, 0, -0.005, 0.085); B(f, GRUY, 0.05, 0.004, 0.05, 0, 0.066, 0.0); B(f, M.white, 0.03, 0.005, 0.03, 0, 0.068, 0.0); for (let i = 0; i < 3; i++) B(f, S(T.dark, 0.1, 0.6), 0.115, 0.003, 0.004, 0, 0.056, -0.04 + i * 0.02); }
       }
       base = [0.14, -0.2, -0.61]; rot = [0.72, 0.01, 0.01]; // tuned in the Test Range
       break;
     }
     default: { // melee weapons, held by the handle at the origin
-      if (kind === 'bat') {
+      if (wid === 'sandman') {
+        // Sandman: a thick dark bat, tapered, with carved rings, a team stripe, a tape-wrapped
+        // handle and a big knob
+        const SW = S(0x8a5a2e, 0.05, 0.45), tape = S(0xdedad0, 0, 0.9);
+        C(g, SW, 0.022, 0.64, 0, 0.37, 0, 'y', 16, 2.3);
+        const cap = Sp(g, SW, 0.05, 0, 0.69, 0); cap.scale.y = 0.02;
+        for (const y of [0.47, 0.5, 0.62]) C(g, M.dwood, 0.04 - (0.69 - y) * 0.03, 0.006, 0, y, 0, 'y', 16);
+        C(g, M.team, 0.042, 0.03, 0, 0.56, 0, 'y', 16);
+        for (let i = 0; i < 6; i++) C(g, tape, 0.025, 0.022, 0, 0.0 + i * 0.025, 0, 'y');
+        C(g, SW, 0.036, 0.025, 0, -0.07, 0, 'y'); C(g, M.dwood, 0.037, 0.006, 0, -0.06, 0, 'y');
+      } else if (kind === 'bat') {
         const tape = S(0xdedad0, 0, 0.9);
         C(g, M.lwood, 0.02, 0.62, 0, 0.36, 0, 'y', 16, 2.1);
         const cap = Sp(g, M.lwood, 0.042, 0, 0.67, 0); cap.scale.y = 0.018;
@@ -3987,6 +4323,19 @@ function buildVM(wid, team, noArms, cls) {
         for (const x of [-0.07, 0.07]) B(g, M.steel, 0.012, 0.17, 0.03, x, 0.6, 0);
         B(g, M.steel, 0.1, 0.04, 0.012, 0, 0.7, -0.008);
         for (const x of [-0.02, 0.02]) Sp(g, M.chrome, 0.006, x, 0.53, -0.016);
+      } else if (wid === 'axtinguisher') {
+        // Axtinguisher: a red-and-black haft, an extinguisher canister for a head with a gauge and
+        // chrome nozzle, and the blade bolted to the front
+        const BLK = S(0x1a1a1a, 0.2, 0.6);
+        C(g, M.red, 0.022, 0.68, 0, 0.28, 0, 'y');
+        for (let i = 0; i < 4; i++) C(g, BLK, 0.024, 0.03, 0, 0.0 + i * 0.045, 0, 'y');
+        C(g, M.red, 0.045, 0.16, 0, 0.6, 0.04, 'y', 18); Sp(g, M.red, 0.045, 0, 0.68, 0.04).scale.y = 0.5;
+        C(g, M.steel, 0.047, 0.012, 0, 0.54, 0.04, 'y', 18); C(g, M.chrome, 0.012, 0.05, 0, 0.72, 0.04, 'y', 10);
+        C(g, M.chrome, 0.008, 0.06, 0, 0.73, 0.075, 'z', 8);
+        C(g, M.gun, 0.016, 0.006, 0.046, 0.61, 0.04, 'x', 14); C(g, M.white, 0.013, 0.002, 0.05, 0.61, 0.04, 'x', 14); B(g, M.red, 0.002, 0.012, 0.002, 0.051, 0.612, 0.04, 0.6);
+        B(g, M.steel, 0.012, 0.18, 0.09, 0, 0.6, -0.065); B(g, M.chrome, 0.013, 0.19, 0.012, 0, 0.6, -0.115);
+        for (const y of [0.56, 0.64]) Sp(g, M.steel, 0.007, 0.012, y, -0.03);
+        B(g, M.yellow, 0.046, 0.02, 0.003, 0, 0.6, 0.086);
       } else if (kind === 'fireaxe') {
         C(g, M.red, 0.022, 0.68, 0, 0.28, 0, 'y');
         C(g, M.leather, 0.025, 0.14, 0, 0.0, 0, 'y');
@@ -4228,6 +4577,7 @@ function buildVM(wid, team, noArms, cls) {
   // muzzle point on each gun (weapon-local), used so first-person tracers and flashes leave the barrel you see
   const TIPS = { shotgun: wid === 'scattergun' ? [0, 0.03, -0.62] : [0, 0.03, -0.73], pistol: [0, 0.03, -0.17], revolver: [0, 0.03, -0.31], smg: [0, 0.005, -0.37], minigun: [0, 0, -0.64], sniper: [0, 0.005, -0.9], rocket: [0, 0.06, -0.68], grenade: [0, 0, -0.49], sticky: [0, 0.03, -0.545], syringe: [0, 0, -0.545], medigun: [0, 0, -0.4], flamethrower: [0, 0, -0.76] };
   if (TIPS[kind]) parts.tip = new V3(...TIPS[kind]);
+  if (parts.tipO) parts.tip = new V3(...parts.tipO);
   parts.wpn = new THREE.Group();
   for (const c of g.children.slice()) if (!c.userData.arm) { g.remove(c); parts.wpn.add(c); }
   g.add(parts.wpn);
@@ -5263,8 +5613,13 @@ const weaponsOf = p => p.loadout || CLASSES[p.cls].weapons;
 const curW = p => weaponsOf(p)[p.cur];
 const hasShield = p => { const id = weaponsOf(p)[1]; return !!(W[id] && W[id].shield); };
 const shieldOf = p => W[weaponsOf(p)[1]];
+function randomLoadout(p) {
+  const opts = LOADOUT_OPTS[p.cls] || [];
+  p.botLoadoutCls = p.cls;
+  return (p.botLoadout = CLASSES[p.cls].weapons.map((id, i) => opts[i] ? opts[i][Math.floor(Math.random() * opts[i].length)] : id));
+}
 function resetLoadout(p) {
-  p.loadout = p === me ? loadoutFor(p.cls) : null;
+  p.loadout = p === me ? loadoutFor(p.cls) : p.bot && S.botUnlocks ? (p.botLoadout && p.botLoadoutCls === p.cls ? p.botLoadout : randomLoadout(p)) : null;
   p.ws = weaponsOf(p).map(id => ({ clip: W[id].clip || 0, reserve: W[id].reserve || 0, next: 0, reloading: false, rt: 0 }));
   p.shieldMeter = 100; p.charging = null;
 }
@@ -5283,8 +5638,9 @@ function spawnPlayer(p) {
   }
   p.pos.set(x, y, zz); p.vel.set(0, 0, 0); p.prevPos.copy(p.pos);
   p.yaw = S.phase === 'test' ? (p.testYaw !== undefined ? p.testYaw : Math.PI) : p.team === 'blu' ? Math.PI : 0; p.pitch = 0;
-  p.maxHp = CLASSES[p.cls].hp; p.hp = p.maxHp; p.alive = true; p.onGround = true;
-  resetLoadout(p); p.cur = 0; p.prev = hasShield(p) ? 2 : 1; p.deployT = now + 0.3;
+  resetLoadout(p);
+  p.maxHp = CLASSES[p.cls].hp + weaponsOf(p).reduce((a, id) => a + ((W[id] && W[id].hpMod) || 0), 0); p.hp = p.maxHp; p.alive = true; p.onGround = true;
+  p.cur = 0; p.bowing = false; p.bowT = 0; p.stunT = -9; p.slowT = -9; p.kritzT = -9; p.ballReady = 0; p.prev = hasShield(p) ? 2 : 1; p.deployT = now + 0.3;
   p.burnT = 0; p.uber = p.cls === 'medic' ? p.uber * 0 : 0; p.uberOn = false; p.uberT = now + 1.5; p.healTarget = null;
   p.metal = 200; p.cloak = 100; p.cloaked = false; p.cloakAmt = 0; p.disguise = null; p.disguising = null; p.scoped = false; p.charge = 50;
   p.spin = 0; p.eatEnd = 0; p.sandReady = 0; p.callT = -99; p.spawnT = now;
@@ -5335,6 +5691,11 @@ function speedOf(p) {
   if (p.cls === 'medic' && p.healTarget && p.healTarget.alive && !(p.healTarget.cls === 'heavy' && p.healTarget.spin > 0)) s = Math.max(s, CLASSES[p.healTarget.cls].speed);
   if (p.cls === 'spy' && p.disguise) s = Math.min(s, CLASSES[p.disguise.cls].speed);
   if (now < p.eatEnd) s = 0;
+  const cw = W[curW(p)];
+  if (cw && cw.speedMul) s *= cw.speedMul;                  // G.R.U.
+  if (p.bowing && cw && cw.drawSlow) s *= cw.drawSlow;      // Huntsman drawn
+  if (now < (p.stunT ?? -9)) s *= p.stunMul ?? 0.5;         // Sandman ball
+  if (now < (p.slowT ?? -9)) s *= p.slowMul ?? 0.65;        // Natascha
   if (p.crouched && p.onGround) s *= DUCK_SPEED;   // crouch-walking
   return s;
 }
@@ -5425,6 +5786,9 @@ function physics(p, dt) {
 function falloff(d) { return d < 9.7 ? lerp(1.5, 1, d / 9.7) : Math.max(0.5, lerp(1, 0.5, (d - 9.7) / 9.7)); }
 function rollCrit(p, melee) {
   if (p.critBoost) return true;   // Test Range "Always crit"
+  if (now < (p.kritzT ?? -9)) return true;   // Kritzkrieg ÜberCharge
+  const cw = W[curW(p)];
+  if (cw && cw.noRandomCrits) return false;
   if (p.cls === 'spy' && melee) return false;
   return Math.random() < (melee ? 0.15 : 0.025);
 }
@@ -5438,6 +5802,9 @@ function hurt(v, att, amt, o = {}) {
     if (o.explosive || o.weapon === 'flamethrower' || o.weapon === 'afterburn') amt *= 1 - shieldOf(v).resist;
     if (v.charging) { v.shieldMeter -= amt; if (v.shieldMeter <= 0) endCharge(v, 'hurt'); }
   }
+  // Natascha: spun up and under half health, take less damage
+  { const vw = W[curW(v)]; if (vw && vw.lowHpResist && v.spin > 0 && v.hp < v.maxHp * 0.5) amt *= 1 - vw.lowHpResist; }
+  if (o.mini && !o.crit) amt *= 1;   // mini-crit damage is already applied by the caller
   amt = Math.round(amt);
   if (amt <= 0) return 0;
   v.hp -= amt; v.lastDmgT = now;
@@ -5516,6 +5883,8 @@ function kill(v, att, o) {
   if (EG_RED(v)) v.respawnAt = Infinity;   // ENGINEER GAMING: the 300 don't come back
   let killer = att;
   if ((!killer || killer === v) && v.lastAtt && now - v.lastAttT < 6) killer = v.lastAtt;
+  v.revenge = 0;   // stored revenge crits are lost on death
+  if (killer && killer !== v && o.weapon === 'sentry') killer.sentryKills = (killer.sentryKills || 0) + 1;
   if (killer && killer !== v) {
     killer.kills++; killer.points += 1;
     // Tide Turner: melee kills put 75% back on the charge meter
@@ -5555,6 +5924,7 @@ function kill(v, att, o) {
 function explode(pos, owner, team, dmg, radius, crit, weapon, selfMul = 0.6, kbMul = 1) {
   explosionFX(pos, radius, team);
   explosionSound(pos);
+  const ww = W[weapon] || {}; let healed = false;
   for (const v of players) {
     if (!v.alive) continue;
     const c = new V3(v.pos.x, v.pos.y + 0.8, v.pos.z);
@@ -5571,13 +5941,16 @@ function explode(pos, owner, team, dmg, radius, crit, weapon, selfMul = 0.6, kbM
     } else {
       const kb = 6 * f * (v.cls === 'heavy' ? 0.55 : 1) * kbMul;
       v.vel.addScaledVector(dir, kb); v.vel.y += 1.5 * f; if (v.onGround && kb > 2) v.onGround = false;
-      hurt(v, owner, crit ? dmg * 3 : dmg * f, { crit, weapon, explosive: true });
+      const mini = !crit && ww.miniAir && !v.onGround;
+      const dealt = hurt(v, owner, crit ? dmg * 3 : dmg * f * (mini ? 1.35 : 1), { crit, mini, weapon, explosive: true });
+      // Black Box: a rocket that hurts someone gives health back
+      if (dealt > 0 && ww.healOnHit && !healed && owner && owner.alive) { healed = true; const add = Math.min(ww.healOnHit, owner.maxHp - owner.hp); if (add > 0) { owner.hp += add; if (owner === me) addFloat(chest(owner).add(new V3(0, 1.0, 0)), '+' + Math.round(add), '#7dff7a', 1); } }
     }
   }
   for (const b of buildings) {
     if (b.team === team) continue;
     const d = b.pos.distanceTo(pos);
-    if (d < radius + 0.5) damageBuilding(b, owner, (crit ? 3 : clamp(1 - 0.5 * d / radius, 0.5, 1)) * dmg);
+    if (d < radius + 0.5) damageBuilding(b, owner, (crit ? 3 : clamp(1 - 0.5 * d / radius, 0.5, 1)) * dmg * (ww.bldMul || 1));
   }
   for (const s of projectiles) if (s.kind === 'sticky' && s.team !== team && s.pos.distanceTo(pos) < radius * 0.6 && Math.random() < 0.5) s.dead = true;
 }
@@ -5743,20 +6116,28 @@ function fireHitscan(p, w, wid, pellets, dmg, spread, opts = {}) {
     }
     if (i < 3 || opts.tracerAll) tracer(i === 0 ? mz : mz.clone().add(new V3(rand(-0.02, 0.02), 0, 0)), end);
   }
-  for (const [v, dm] of tally) hurt(v, p, dm, { crit: crit || (opts.headCrit && anyHead), head: opts.headCrit && anyHead, weapon: wid });
+  for (const [v, dm] of tally) {
+    hurt(v, p, dm, { crit: crit || (opts.headCrit && anyHead), head: opts.headCrit && anyHead, weapon: wid });
+    // Force-A-Nature shoves whoever it hits, harder the more pellets land
+    if (w.kb && v.alive) { const dir = chest(v).sub(o); dir.y = Math.max(dir.y, 0); dir.normalize(); const k = w.kb * clamp(dm / (pellets * dmg), 0, 1.5) * (v.cls === 'heavy' ? 0.6 : 1); v.vel.addScaledVector(dir, k); v.vel.y += k * 0.35; if (k > 2) v.onGround = false; }
+    // Natascha slows whoever it hits
+    if (w.slowAmt && v.alive) { v.slowT = now + w.slowDur; v.slowMul = 1 - w.slowAmt; }
+  }
   for (const [b, dm] of btally) damageBuilding(b, p, dm);
   emit(FIRE, mz.x, mz.y, mz.z, 0, 0, 0, 0.05, 1, 0.8, 0.4);
 }
 function spawnProj(p, kind, wid, crit) {
   const w = W[wid], d = aimDir(p), pos = muzzle(p);
   if (kind === 'rocket') { pos.copy(eyePos(p)).addScaledVector(d, 0.3).add(new V3(Math.cos(p.yaw) * 0.12, -0.1, -Math.sin(p.yaw) * 0.12)); }
-  const vel = d.clone().multiplyScalar(w.speed);
+  const vel = d.clone().multiplyScalar(kind === 'ball' ? w.ballSpeed : w.speed || 25);
   if (kind === 'pipe' || kind === 'sticky') vel.y += 2.2;
-  const pr = { kind, owner: p, team: p.team, pos, prev: pos.clone(), vel, born: now, dmg: w.dmg, radius: w.radius || 0, crit, wid, touched: false, stuck: false, dead: false, mesh: null };
+  if (kind === 'ball') vel.y += 2.5;
+  const pr = { kind, owner: p, team: p.team, pos, prev: pos.clone(), start: pos.clone(), vel, born: now, dmg: kind === 'ball' ? w.ballDmg : w.dmg, radius: w.radius || 0, crit, wid, touched: false, stuck: false, dead: false, mesh: null };
   const T = TEAMC[p.team];
   if (kind === 'rocket') pr.mesh = buildRocketMesh(crit ? 0x6fff6f : T.main);
   else if (kind === 'pipe') pr.mesh = buildBombMesh('pipe', p.team, crit ? 0x6fff6f : T.main);
   else if (kind === 'sticky') { pr.mesh = buildBombMesh('sticky', p.team, crit ? 0x6fff6f : T.main); p.stickies.push(pr); if (p.stickies.length > 8) p.stickies.shift().dead = true; }
+  else if (kind === 'flare' || kind === 'arrow' || kind === 'ball') pr.mesh = buildUnlockProj(kind, p.team, crit);
   else if (kind === 'needle') {
     pr.mesh = buildNeedleMesh(p.team, crit);
     // the dart leaves the barrel you see and blends onto its real flight path (only the look; it flies from `pos`)
@@ -5764,6 +6145,54 @@ function spawnProj(p, kind, wid, crit) {
   }
   pr.mesh.position.copy(pos); if (pr.visOff) pr.mesh.position.add(pr.visOff); scene.add(pr.mesh);
   projectiles.push(pr);
+  return pr;
+}
+// ---- unlock projectiles: the Flare Gun's flare, the Huntsman's arrow and the Sandman's baseball ----
+const UNLOCK_GEO = {};
+function buildUnlockProj(kind, team, crit) {
+  const T = TEAMC[team], g = new THREE.Group();
+  const geo = (k, f) => UNLOCK_GEO[k] || (UNLOCK_GEO[k] = f());
+  const std = (c, m = 0.2, r = 0.6) => new THREE.MeshStandardMaterial({ color: c, metalness: m, roughness: r });
+  if (kind === 'flare') {
+    const core = new THREE.Mesh(geo('fl', () => new THREE.SphereGeometry(0.07, 12, 8)), new THREE.MeshBasicMaterial({ color: crit ? 0x9dff6a : 0xffd060 }));
+    const halo = new THREE.Mesh(geo('fh', () => new THREE.SphereGeometry(0.14, 12, 8)), new THREE.MeshBasicMaterial({ color: crit ? 0x4aff4a : 0xff6a1a, transparent: true, opacity: 0.45, depthWrite: false }));
+    const shell = new THREE.Mesh(geo('fs', () => new THREE.CylinderGeometry(0.045, 0.045, 0.16, 10)), std(0xe8742a, 0.3, 0.4)); shell.rotation.x = Math.PI / 2; shell.position.z = 0.1;
+    g.add(core, halo, shell); g.userData.halo = halo;
+  } else if (kind === 'arrow') {
+    const shaft = new THREE.Mesh(geo('as', () => new THREE.CylinderGeometry(0.012, 0.012, 0.8, 6)), std(0x9a6434, 0.05, 0.5)); shaft.rotation.x = Math.PI / 2;
+    const head = new THREE.Mesh(geo('ah', () => new THREE.ConeGeometry(0.03, 0.1, 8)), std(0xb9bec6, 0.9, 0.25)); head.rotation.x = -Math.PI / 2; head.position.z = -0.45;
+    g.add(shaft, head);
+    for (let i = 0; i < 3; i++) { const f = new THREE.Mesh(geo('af', () => new THREE.BoxGeometry(0.004, 0.05, 0.12)), std(crit ? 0x6fff6f : T.main, 0, 0.7)); const a = i / 3 * Math.PI * 2; f.position.set(Math.cos(a) * 0.02, Math.sin(a) * 0.02, 0.33); f.rotation.z = a; g.add(f); }
+  } else {
+    const ball = new THREE.Mesh(geo('bb', () => new THREE.SphereGeometry(0.075, 14, 10)), std(0xf2f0ea, 0, 0.7));
+    g.add(ball);
+    for (const s of [1, -1]) { const st = new THREE.Mesh(geo('bs', () => new THREE.TorusGeometry(0.066, 0.006, 4, 20)), std(0xc0282a, 0, 0.6)); st.rotation.set(s * 0.6, Math.PI / 2, 0); st.position.x = s * 0.012; g.add(st); }
+  }
+  return g;
+}
+function animateUnlockProj(pr, dt) {
+  if (pr.kind === 'flare') {
+    if (pr.mesh.userData.halo) pr.mesh.userData.halo.scale.setScalar(0.85 + Math.random() * 0.4);
+    for (let i = 0; i < 2; i++) emit(FIRE, pr.pos.x, pr.pos.y, pr.pos.z, rand(-0.6, 0.6), rand(0, 1), rand(-0.6, 0.6), rand(0.2, 0.45), 1, rand(0.4, 0.7), 0.1, -1, 1.5);
+  } else if (pr.kind === 'ball') { pr.mesh.rotation.x += dt * 18; }
+}
+// what an unlock projectile does to the player (or building) it hits
+function unlockProjHit(pr, hp, hb) {
+  const w = W[pr.wid] || {}, v = hp.v, owner = pr.owner;
+  if (!v) { if (hb.b) damageBuilding(hb.b, owner, pr.dmg); return; }
+  if (pr.kind === 'flare') {
+    const burning = v.burnT > now && v.cls !== 'pyro';
+    const crit = pr.crit || (w.critBurning && burning);
+    hurt(v, owner, crit ? pr.dmg * 3 : pr.dmg, { crit, weapon: pr.wid });
+    if (v.alive && v.cls !== 'pyro' && now >= v.uberT) { v.burnT = now + (w.burn || 6); v.burnBy = owner; }
+  } else if (pr.kind === 'arrow') {
+    const crit = pr.crit || hp.head;
+    hurt(v, owner, crit ? pr.dmg * 3 : pr.dmg, { crit, head: hp.head && !pr.crit, weapon: pr.wid });
+  } else if (pr.kind === 'ball') {
+    const dist = pr.start.distanceTo(pr.pos), sec = lerp(w.stunMin ?? 1, w.stunMax ?? 4, clamp((dist - 4) / 22, 0, 1));
+    hurt(v, owner, pr.crit ? pr.dmg * 3 : pr.dmg, { crit: pr.crit, weapon: pr.wid });
+    if (v.alive && now >= v.uberT) { v.stunT = now + sec; v.stunMul = 1 - (w.stunSlow ?? 0.5); addFloat(chest(v).add(new V3(0, 1.1, 0)), 'STUNNED ' + sec.toFixed(1) + 's', '#ffe14a', 0.9); sfx('thud', v.pos, 1); }
+  }
 }
 function meleeSwing(p, wid, crit, mini) {
   const w = W[wid], e = eyePos(p), f = aimDir(p);
@@ -5805,6 +6234,8 @@ function meleeSwing(p, wid, crit, mini) {
       if (vf.dot(to) > 0.2) { sfx('stab', best.pos, 1); hurt(best, p, best.hp * 6 + 10, { weapon: wid, stab: true, crit: true }); return; }
     }
     sfx('thud', best.pos, 0.9);
+    // Axtinguisher: crits anyone who's on fire, and puts the fire out
+    if (w.burnCrit && best.burnT > now && best.cls !== 'pyro') { crit = true; mini = false; if (w.extinguish) best.burnT = 0; }
     hurt(best, p, crit ? w.dmg * 3 : w.dmg * (mini ? 1.35 : 1), { crit, weapon: wid, mini });
     return;
   }
@@ -5895,10 +6326,30 @@ function medigunUpdate(p, dt) {
     const rate = since < 10 ? 24 : since > 15 ? 72 : lerp(24, 72, (since - 10) / 5);
     const cap = Math.floor(t.maxHp * 1.5 / 5) * 5;
     if (t.hp < cap) { const add = Math.min(cap - t.hp, rate * dt); t.hp += add; p.healDone += add; p.points += add / 600; }
-    if (!p.uberOn) p.uber = Math.min(1, p.uber + dt / 40 * (t.hp >= cap - 1 ? 0.5 : 1) * (S.phase === 'setup' ? 4 : 1));
-    if (p.uberOn) t.uberT = Math.max(t.uberT, now + 0.15);
+    const mw = W[curW(p)] || {};
+    if (!p.uberOn) p.uber = Math.min(1, p.uber + dt / 40 * (t.hp >= cap - 1 ? 0.5 : 1) * (S.phase === 'setup' ? 4 : 1) * (mw.uberRate || 1));
+    if (p.uberOn) { if (mw.kritz) t.kritzT = Math.max(t.kritzT ?? -9, now + 0.15); else t.uberT = Math.max(t.uberT, now + 0.15); }
   }
-  if (p.inp.altEdge && p.uber >= 1 && !p.uberOn) { p.uberOn = true; sfx('uber', p.pos, 1); if (p === me) announceLocal('ÜBERCHARGE!'); }
+  if (p.inp.altEdge && p.uber >= 1 && !p.uberOn) { p.uberOn = true; sfx('uber', p.pos, 1); if (p === me) announceLocal(W[curW(p)].kritz ? 'KRITZKRIEG!' : 'ÜBERCHARGE!'); }
+}
+function bowUpdate(p, w, ws, wid, dt) {
+  // bots hold the string while they have someone to shoot at, and let go at three-quarter draw
+  const botWants = p.bot && p.ai && p.ai.target && p.ai.target.alive;
+  const holding = (p.inp.fire || botWants) && ws.reserve > 0 && now >= ws.next && !(p.cls === 'spy' && p.cloakAmt > 0);
+  if (holding) {
+    if (!p.bowing) { p.bowing = true; p.bowT = 0; if (p === me) sfx('click', null, 0.25); }
+    p.bowT = Math.min(p.bowT + dt, 5);
+    if (!(p.bot && p.bowT >= w.draw * 0.75)) return;
+  }
+  if (!p.bowing) return;
+  p.bowing = false;
+  const k = clamp(p.bowT / w.draw, 0, 1); p.bowT = 0;
+  ws.reserve--; ws.next = now + w.rate;
+  const crit = rollCrit(p, false); if (crit) p.critGlowT = now + 0.4;
+  const pr = spawnProj(p, 'arrow', wid, crit);
+  pr.vel.setLength(lerp(w.speedMin, w.speedMax, k)); pr.dmg = lerp(w.dmgMin, w.dmgMax, k);
+  sfx('needle', p === me ? null : muzzle(p), p === me ? 0.6 : 1); if (crit) critSound(p, p === me ? null : muzzle(p), p === me ? 0.7 : 1);
+  breakDisguise(p); p.fireT = now; p.shotN = (p.shotN || 0) + 1; p.recoil = 0.6;
 }
 function tryFire(p, dt) {
   if (!p.alive) return;
@@ -5907,8 +6358,9 @@ function tryFire(p, dt) {
   const losing = S.phase === 'end' && S.winner && p.team !== S.winner;
   // medic always updates beam & uber
   if (p.cls === 'medic') {
-    if (p.uberOn) { p.uber -= dt / 8; p.uberT = now + 0.15; if (p.uber <= 0) { p.uber = 0; p.uberOn = false; } }
-    if (wid === 'medigun' && !losing) medigunUpdate(p, dt); else p.healTarget = null;
+    const kritz = !!(W[weaponsOf(p)[1]] && W[weaponsOf(p)[1]].kritz);
+    if (p.uberOn) { p.uber -= dt / 8; if (kritz) p.kritzT = now + 0.15; else p.uberT = now + 0.15; if (p.uber <= 0) { p.uber = 0; p.uberOn = false; } }
+    if (w.kind === 'medigun' && !losing) medigunUpdate(p, dt); else p.healTarget = null;
   }
   // spy cloak
   if (p.cls === 'spy') {
@@ -5931,7 +6383,7 @@ function tryFire(p, dt) {
   }
   // heavy spin
   if (p.cls === 'heavy') {
-    const want = wid === 'minigun' && (inp.fire || inp.alt) && ws.reserve > 0 && !losing;
+    const want = w.kind === 'minigun' && (inp.fire || inp.alt) && ws.reserve > 0 && !losing;
     if (want) { if (p.spin === 0 && p === me && !(AU.mini && AU.mini.windUp)) sfx('spin'); p.spin = Math.min(1, p.spin + dt / 0.87); }
     else p.spin = Math.max(0, p.spin - dt / 0.5);
     minigunWind(p, want);
@@ -5945,6 +6397,13 @@ function tryFire(p, dt) {
   updateReload(p);
   if (now < p.deployT || losing) return;
   if (p.cls === 'spy' && p.cloakAmt > 0) return;
+  // Sandman: right click throws the ball, if it's back
+  if (w.ball && inp.altEdge) {
+    if (now >= (p.ballReady ?? 0)) { p.ballReady = now + w.ballRecharge; p.swingT = now; swingSound(p); spawnProj(p, 'ball', wid, rollCrit(p, false)); breakDisguise(p); }
+    else if (p === me) uiNo();
+  }
+  // Huntsman: hold to draw, let go to loose the arrow
+  if (w.kind === 'bow') { bowUpdate(p, w, ws, wid, dt); return; }
   // pyro airblast
   if (wid === 'flamethrower' && inp.alt && now >= p.abNext && ws.reserve >= 20) { ws.reserve -= 20; p.abNext = now + 0.75; airblast(p); }
   // auto-reload: holding a weapon that isn't full and not shooting it (for a moment after the last
@@ -5955,11 +6414,17 @@ function tryFire(p, dt) {
     case 'hitscan': case 'proj': {
       if (ws.clip <= 0) { if (ws.reserve > 0) startReload(p, p.cur); else if (p === me && now >= ws.next) { sfx('click'); ws.next = now + 0.3; } return; }
       ws.reloading = false; ws.clip--; ws.next = now + w.rate;
-      const crit = rollCrit(p, false); if (crit) p.critGlowT = now + 0.4;
-      if (w.kind === 'hitscan') fireHitscan(p, w, wid, w.pellets, w.dmg, w.spread, { crit });
+      let crit = rollCrit(p, false);
+      if (!crit && w.revengePerKill && p.revenge > 0) { crit = true; p.revenge--; }   // Frontier Justice revenge crits
+      if (crit) p.critGlowT = now + 0.4;
+      // Ambassador: a headshot crits if you waited for the gun to settle
+      const ambHead = !!w.headCrit && now - (p.ambLast ?? -9) > (w.recover ?? 1); if (w.headCrit) p.ambLast = now;
+      if (w.kind === 'hitscan') fireHitscan(p, w, wid, w.pellets, w.dmg, ambHead ? 0 : w.spread, { crit, headCrit: ambHead });
       else spawnProj(p, w.proj, wid, crit);
+      // Force-A-Nature: shooting in the air blasts you backward
+      if (w.selfKb && !p.onGround) { const d = aimDir(p); p.vel.addScaledVector(d, -w.selfKb); if (d.y < -0.3) p.vel.y = Math.max(p.vel.y, 2); }
       // the gunshot always plays; a crit layers its sound on top instead of replacing it
-      if (w.snd === 'shotgun' && AU.sg && AU.sg.shot) { shotgunSound('shot', p); shotgunSound('pump', p, 0.2); }   // recorded shotgun blast, then the pump racks
+      if (w.snd === 'shotgun' && AU.sg && AU.sg.shot) { shotgunSound('shot', p); if (!w.noPump) shotgunSound('pump', p, 0.2); }   // recorded shotgun blast, then the pump racks
       else if (w.snd === 'rocket' && AU.rl && AU.rl.shot) rocketSound('shot', p);   // recorded rocket launch
       else if (w.snd === 'pistol' && AU.pistol && AU.pistol.shot) pistolSound('shot', p);   // recorded pistol shot
       else if (w.snd === 'revolver' && AU.revolver && AU.revolver.shot) revolverSound('shot', p);   // recorded revolver shot
@@ -6047,7 +6512,7 @@ function updateProjectiles(dt) {
     if (pr.dead) continue;
     pr.prev.copy(pr.pos);
     if (pr.stuck) { animateBombMesh(pr, dt); if (pr.kind === 'sticky' && now - pr.born > 0.7 && Math.random() < 0.05) emit(FIRE, pr.pos.x, pr.pos.y + 0.1, pr.pos.z, 0, 0.4, 0, 0.3, pr.team === 'red' ? 1 : 0.3, 0.3, pr.team === 'red' ? 0.2 : 1); continue; }
-    const g = pr.kind === 'pipe' || pr.kind === 'sticky' ? GRAV : pr.kind === 'needle' ? 4 : 0;
+    const g = pr.kind === 'pipe' || pr.kind === 'sticky' ? GRAV : pr.kind === 'needle' ? 4 : pr.kind === 'flare' ? 1.2 : pr.kind === 'arrow' ? 5 : pr.kind === 'ball' ? 9 : 0;
     pr.vel.y -= g * dt;
     pr.pos.addScaledVector(pr.vel, dt);
     if (pr.kind === 'rocket') {
@@ -6065,6 +6530,7 @@ function updateProjectiles(dt) {
       const hb = hitBuilding(pr.prev, sd, sl + 0.25, pr.team);
       if (hp.v || hb.b) {
         if (pr.kind === 'needle') { if (hp.v) hurt(hp.v, pr.owner, pr.crit ? pr.dmg * 3 : pr.dmg, { crit: pr.crit, weapon: 'syringe' }); else damageBuilding(hb.b, pr.owner, pr.dmg); pr.dead = true; continue; }
+        if (pr.kind === 'flare' || pr.kind === 'arrow' || pr.kind === 'ball') { unlockProjHit(pr, hp, hb); pr.dead = true; continue; }
         if (pr.kind === 'rocket' || (pr.kind === 'pipe' && !pr.touched)) {
           const at = pr.prev.clone().addScaledVector(sd, Math.min(hp.v ? hp.d : 99, hb.b ? hb.d : 99));
           const mul = pr.reflected ? 1.35 : 1;
@@ -6076,7 +6542,9 @@ function updateProjectiles(dt) {
     const fh = floorH(pr.pos.x, pr.pos.z);
     if (pr.pos.y < fh) {
       if (pr.kind === 'rocket') { const at = pr.prev.clone(); at.y = Math.max(at.y, floorH(at.x, at.z) + 0.1); explode(at, pr.owner, pr.team, pr.dmg * (pr.reflected ? 1.35 : 1), pr.radius, pr.crit, pr.wid, 0.6); pr.dead = true; continue; }
-      if (pr.kind === 'needle') { pr.dead = true; continue; }
+      if (pr.kind === 'needle' || pr.kind === 'flare' || pr.kind === 'arrow' || pr.kind === 'ball') { if (pr.kind === 'flare') for (let i = 0; i < 8; i++) emit(FIRE, pr.pos.x, fh + 0.05, pr.pos.z, rand(-1.5, 1.5), rand(0.5, 2), rand(-1.5, 1.5), rand(0.3, 0.6), 1, 0.5, 0.1, 2, 1); pr.dead = true; continue; }
+      // Loch-n-Load: grenades shatter on the ground instead of bouncing
+      if (pr.kind === 'pipe' && W[pr.wid] && W[pr.wid].shatter) { puff(pr.pos.x, fh + 0.05, pr.pos.z, { op: 0.5, s0: 0.15, s1: 0.5 }); sfx('click', pr.pos, 0.4); pr.dead = true; continue; }
       const prevTop = floorH(pr.prev.x, pr.prev.z);
       const wallHit = fh > pr.prev.y + 0.05 || (Math.floor(pr.prev.x / 2) !== Math.floor(pr.pos.x / 2) || Math.floor(pr.prev.z / 2) !== Math.floor(pr.pos.z / 2)) && fh > prevTop + 0.05;
       if (pr.kind === 'sticky') {
@@ -6102,7 +6570,7 @@ function updateProjectiles(dt) {
     }
     if (pr.kind === 'pipe' && now - pr.born > 2.3) { explode(pr.pos.clone().add(new V3(0, 0.1, 0)), pr.owner, pr.team, pr.dmg * 0.6, pr.radius, pr.crit, pr.wid); pr.dead = true; continue; }
     if (now - pr.born > 8 && pr.kind !== 'sticky') pr.dead = true;
-    if (pr.mesh) { pr.mesh.position.copy(pr.pos); if (pr.vel.lengthSq() > 0.1) pr.mesh.lookAt(pr.pos.clone().sub(pr.vel)); if (pr.kind === 'rocket') animateRocketMesh(pr.mesh, dt); else if (pr.kind === 'needle') animateNeedle(pr, dt); else animateBombMesh(pr, dt); }
+    if (pr.mesh) { pr.mesh.position.copy(pr.pos); if (pr.vel.lengthSq() > 0.1) pr.mesh.lookAt(pr.pos.clone().sub(pr.vel)); if (pr.kind === 'rocket') animateRocketMesh(pr.mesh, dt); else if (pr.kind === 'needle') animateNeedle(pr, dt); else if (pr.kind === 'flare' || pr.kind === 'arrow' || pr.kind === 'ball') animateUnlockProj(pr, dt); else animateBombMesh(pr, dt); }
   }
   for (let i = projectiles.length - 1; i >= 0; i--) {
     const pr = projectiles[i];
@@ -6169,6 +6637,11 @@ function destroyBuilding(b, by, silent) {
   if (!silent) {
     if (by && by !== b.owner) { by.points += 1; addFeed(by, null, (by.cls === 'spy' && b.sapped === by) ? 'Sapper' : 'Destroyed', '', BUILD[b.kind].name + ' (' + b.owner.name + ')', b.team); }
     if (b.owner === me) centerMsg(BUILD[b.kind].name + ' destroyed!', '', 2);
+    if (b.kind === 'sentry' && b.owner) {
+      const fj = weaponsOf(b.owner).map(id => W[id]).find(w => w && w.revengePerKill);
+      if (fj) { const n = Math.max(fj.revengeMin || 0, (b.owner.sentryKills || 0) * fj.revengePerKill); b.owner.revenge = Math.min(fj.revengeMax || 35, (b.owner.revenge || 0) + n); if (b.owner === me && n) centerMsg('REVENGE!', n + ' revenge crits on your Frontier Justice', 2.5); }
+      b.owner.sentryKills = 0;
+    }
   }
 }
 function damageBuilding(b, by, amt) {
@@ -6586,6 +7059,7 @@ function statusUpdate(p, dt) {
     if (Math.random() < 0.6) emit(FIRE, p.pos.x + rand(-0.25, 0.25), p.pos.y + rand(0.3, 1.6), p.pos.z + rand(-0.25, 0.25), 0, rand(1, 2), 0, rand(0.2, 0.4), 1, 0.5, 0.1, -1, 0);
   }
   if (now < p.eatEnd) p.hp = Math.min(p.maxHp, p.hp + 75 * dt);
+  { const cw = W[curW(p)]; if (cw && cw.drain && p.hp > p.maxHp * (cw.drainFloor ?? 0.4)) p.hp = Math.max(p.maxHp * (cw.drainFloor ?? 0.4), p.hp - cw.drain * dt); }
   if (p.cls === 'medic' && p.hp < p.maxHp) p.hp = Math.min(p.maxHp, p.hp + 3 * dt);
   if (p.hp > p.maxHp && !(p.healedBy && p.healedBy.healTarget === p)) p.hp = Math.max(p.maxHp, p.hp - p.maxHp * 0.5 / 20 * dt);
   if (p.healedBy && p.healedBy.healTarget !== p) p.healedBy = null;
@@ -7271,6 +7745,7 @@ function botThink(b, dt) {
         wantSlot = 0; aimPt = new V3(t.pos.x, t.pos.y + 1.52, t.pos.z).addScaledVector(t.vel, 0.05);
         if (!b.scoped && b.onGround && curW(b) === 'sniper' && now > b.deployT) inp.altEdge = true;
         fire = b.scoped && (b.charge >= 110 || b.charge >= t.hp || S.diff === 'easy' && b.charge > 80);
+        if (W[curW(b)].kind === 'bow') { fire = true; aimPt.y += dist * dist * 0.0016; }
         if (b.pos.distanceTo(perch) < 3) goal = null;
       } else if (t) { wantSlot = 1; aimPt = chest(t); fire = true; pref = 6; strafe = true; if (b.scoped) inp.altEdge = true; }
       else if (b.scoped && Math.random() < 0.01) inp.altEdge = true;
@@ -7760,6 +8235,21 @@ function tuneValues() {
   const t = S.vmTune && S.vmTune.wid === curW(me) ? S.vmTune : vmCur ? { base: vmCur.base, rot: vmCur.rot, scale: vmCur.g.scale.x } : null;
   return t ? [t.base.x, t.base.y, t.base.z, t.rot.x, t.rot.y, t.rot.z, t.scale] : [0, 0, 0, 0, 0, 0, 1];
 }
+// Balance lab: every number on a weapon, with a label that says what it does
+const BAL_LABEL = { dmg: 'Damage', pellets: 'Pellets per shot', spread: 'Spread', rate: 'Seconds between shots', clip: 'Clip size', reserve: 'Reserve ammo', reload: 'Reload time',
+  range: 'Range', radius: 'Blast radius', speed: 'Projectile speed', kb: 'Knockback on target', selfKb: 'Knockback on you (in air)', ballSpeed: 'Ball speed', ballDmg: 'Ball damage',
+  ballRecharge: 'Ball recharge (s)', stunMin: 'Shortest stun (s)', stunMax: 'Longest stun (s)', stunSlow: 'Stun slow (0-1)', hpMod: 'Max health change', healOnHit: 'Health on hit',
+  burn: 'Burn time (s)', bldMul: 'Damage vs buildings ×', slowAmt: 'Slow on hit (0-1)', slowDur: 'Slow time (s)', lowHpResist: 'Resistance under 50% hp (0-1)',
+  speedMul: 'Move speed ×', drain: 'Health drain per second', drainFloor: 'Drain stops at (0-1)', revengePerKill: 'Revenge crits per sentry kill', revengeMin: 'Revenge crits minimum',
+  revengeMax: 'Revenge crits cap', uberRate: 'ÜberCharge rate ×', dmgMin: 'Damage (quick shot)', dmgMax: 'Damage (full draw)', speedMin: 'Arrow speed (quick)', speedMax: 'Arrow speed (full draw)',
+  draw: 'Full draw time (s)', drawSlow: 'Move speed while drawn ×', recover: 'Accuracy recovery (s)', chargeTime: 'Charge time', recharge: 'Recharge time', resist: 'Resistance', bash: 'Bash damage', refill: 'Melee kill refill %' };
+function balChanged(id) { const o = balLoad()[id]; return !!(o && Object.keys(o).length); }
+function balRows(id) {
+  const w = W[id], d = W_DEFAULT[id]; if (!w) return '';
+  const keys = Object.keys(d).filter(k => typeof d[k] === 'number');
+  if (!keys.length) return '<div class="info">This one has no numbers to change.</div>';
+  return keys.map(k => `<label class="${w[k] !== d[k] ? 'chg' : ''}"><span>${BAL_LABEL[k] || k}</span><input type="number" step="any" data-bal="${id}:${k}" value="${+w[k].toFixed(4)}"><em>${w[k] !== d[k] ? 'was ' + d[k] : ''}</em></label>`).join('');
+}
 function renderAdmin() {
   if (!me) return;
   const tog = (a, label, on, cls = '') => `<button class="opt ${cls}" data-a="${a}" aria-pressed="${!!on}">${label}</button>`;
@@ -7773,7 +8263,7 @@ function renderAdmin() {
     <div class="row">${tog('mode:fight', 'Fight', ADMIN.mode === 'fight')}${tog('mode:hold', 'Stand still', ADMIN.mode === 'hold')}${tog('mode:dummy', 'Dummy', ADMIN.mode === 'dummy')}</div>
     <div class="row">${CLASS_ORDER.map(c => btn('spawn:' + c, CLASSES[c].name)).join('')}</div>
     <div class="row">${btn('spawnAll', 'Spawn all 9 in a row')}${btn('turn', 'Turn bots around')}${btn('clearBots', 'Remove bots')}</div>
-    <div class="row">${tog('freeze', 'Freeze all bots', S.freezeBots)}${tog('immortal', 'Bots never die', S.immortalBots)}</div>
+    <div class="row">${tog('freeze', 'Freeze all bots', S.freezeBots)}${tog('immortal', 'Bots never die', S.immortalBots)}${tog('botUnlocks', 'Bots use unlocks', S.botUnlocks)}</div>
     <h3>You</h3>
     <div class="row">${CLASS_ORDER.map(c => tog('me:' + c, CLASSES[c].name, me.cls === c)).join('')}</div>
     <div class="row">${tog('god', 'God mode', me.god)}${tog('noclip', 'Noclip', me.noclip)}${tog('inf', 'Infinite ammo', me.infAmmo)}${tog('critBoost', 'Always crit', me.critBoost)}</div>
@@ -7781,6 +8271,11 @@ function renderAdmin() {
     <h3>World</h3>
     <div class="row">${[0.1, 0.25, 0.5, 1].map(v => tog('ts:' + v, v === 1 ? 'Normal speed' : v + '×', (S.timeScale || 1) === v)).join('')}</div>
     <div class="row">${tog('hitboxes', 'Show hitboxes', S.hitboxes)}${btn('clearProj', 'Clear projectiles & buildings')}</div>
+    <h3>Balance lab</h3>
+    <div class="info">Change any weapon's numbers. They apply right away and are saved in this browser. Bots use them too.</div>
+    <div class="row"><select id="balW">${Object.keys(W).filter(id => W[id].kind !== 'shield').map(id => `<option value="${id}" ${id === (S.balW || curW(me)) ? 'selected' : ''}>${W[id].name}${W[id].name !== W_DEFAULT[id].name ? '' : ''}${balChanged(id) ? ' •' : ''}</option>`).join('')}</select></div>
+    <div class="bal" id="balRows">${balRows(S.balW || curW(me))}</div>
+    <div class="row">${btn('balReset', 'Reset this weapon')}${btn('balResetAll', 'Reset all weapons')}${btn('balCopy', 'Copy my changes')}</div>
     <h3>Animation lab</h3>
     <div class="row">${btn('draw', 'Replay draw')}${tog('loopDraw', 'Loop draw', S.loopDraw)}${tog('tp', 'Third person', S.thirdPerson)}</div>
     <div class="info">Viewmodel tuner for <b>${W[curW(me)].name}</b>. Drag to move it live, then copy the numbers.</div>
@@ -7815,6 +8310,16 @@ function updateTuneOut() {
     + (h.r ? `; right hand = [${f(h.r)}], right hand rot = [${f(h.rr)}]` + (h.rs ? `, right arm = [${f(h.rs)}]` : '') : '')
     + (h.l ? `; left hand = [${f(h.l)}], left hand rot = [${f(h.lr)}]` + (h.ls ? `, left arm = [${f(h.ls)}]` : '') : '');
 }
+$('#admin').addEventListener('change', e => {
+  if (e.target.id === 'balW') { S.balW = e.target.value; renderAdmin(); return; }
+  const k = e.target.dataset && e.target.dataset.bal; if (!k) return;
+  const [id, key] = k.split(':'), v = parseFloat(e.target.value); if (!isFinite(v) || !W[id]) return;
+  W[id][key] = v; const o = balLoad(); o[id] = o[id] || {}; if (v === W_DEFAULT[id][key]) delete o[id][key]; else o[id][key] = v; if (!Object.keys(o[id]).length) delete o[id]; balSave(o);
+  // clip and reserve sizes take effect on your next refill; refill now if it's your gun
+  if (me && (key === 'clip' || key === 'reserve')) { const i = weaponsOf(me).indexOf(id); if (i >= 0) { me.ws[i].clip = W[id].clip || 0; me.ws[i].reserve = W[id].reserve || 0; } }
+  const lab = e.target.closest('label'); if (lab) { lab.classList.toggle('chg', v !== W_DEFAULT[id][key]); lab.querySelector('em').textContent = v !== W_DEFAULT[id][key] ? 'was ' + W_DEFAULT[id][key] : ''; }
+});
+$('#admin').addEventListener('keydown', e => { if (e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT') e.stopPropagation(); });
 $('#admin').addEventListener('click', e => {
   const b = e.target.closest('[data-a]'); if (!b || !me) return;
   const [k, arg] = b.dataset.a.split(':');
@@ -7827,6 +8332,10 @@ $('#admin').addEventListener('click', e => {
     case 'clearBots': removeBots(); break;
     case 'freeze': S.freezeBots = !S.freezeBots; break;
     case 'immortal': S.immortalBots = !S.immortalBots; break;
+    case 'botUnlocks': S.botUnlocks = !S.botUnlocks; for (const p of players) if (p.bot) { p.botLoadout = null; if (p.alive) { const keep = p.pos.clone(), yaw = p.yaw; spawnPlayer(p); p.pos.copy(keep); p.yaw = yaw; } } break;
+    case 'balReset': { const id = S.balW || curW(me), o = balLoad(); delete o[id]; balSave(o); Object.assign(W[id], JSON.parse(JSON.stringify(W_DEFAULT[id]))); break; }
+    case 'balResetAll': { balSave({}); for (const id in W_DEFAULT) Object.assign(W[id], JSON.parse(JSON.stringify(W_DEFAULT[id]))); break; }
+    case 'balCopy': { const txt = JSON.stringify(balLoad(), null, 1); try { navigator.clipboard.writeText(txt); } catch (e) {} const ta = $('#tuneOut'); if (ta) ta.value = 'Balance changes:\n' + txt; break; }
     case 'me': if (me.cls !== arg) { const keep = me.pos.clone(), yaw = me.yaw; changeClassNow(me, arg); spawnPlayer(me); me.pos.copy(keep); me.yaw = yaw; S.vmTune = null; S.handTune = null; } break;
     case 'god': me.god = !me.god; break;
     case 'noclip': me.noclip = !me.noclip; break;
@@ -8099,7 +8608,7 @@ function hideMenus() { for (const id of ['#mTitle', '#mClass', '#mLoad', '#mPaus
 // ---- loadout menu ----
 // Pick what each class carries. Saved in this browser; applies when you next spawn (straight away
 // in your spawn room or the Test Range).
-const SLOT_NAMES = ['Primary', 'Secondary', 'Melee'], NEW_ITEMS = new Set(['tideturner']);
+const SLOT_NAMES = ['Primary', 'Secondary', 'Melee'], NEW_ITEMS = new Set(['tideturner', 'forcenature', 'sandman', 'directhit', 'blackbox', 'flaregun', 'axtinguisher', 'lochnload', 'natascha', 'gru', 'frontierjustice', 'kritzkrieg', 'huntsman', 'ambassador']);
 let ldCls = 'demo';
 const ITEM_ICONS = {};
 function itemIconURL(wid, cls) {
@@ -8129,7 +8638,7 @@ function renderLoadout() {
     const list = opts[i] || [CLASSES[ldCls].weapons[i]];
     return `<div class="ldSlot"><b>${nm}</b>${list.map(id => {
       const info = ITEM_INFO[id], stock = id === CLASSES[ldCls].weapons[i];
-      const lines = info ? [...info.good.map(t => `<li class="g">${t}</li>`), ...info.bad.map(t => `<li class="r">${t}</li>`), `<li class="a">${info.alt}</li>`].join('') : '';
+      const lines = info ? [...info.good.map(t => `<li class="g">${t}</li>`), ...info.bad.map(t => `<li class="r">${t}</li>`), info.alt ? `<li class="a">${info.alt}</li>` : ''].join('') : '';
       return `<button class="item ${id === cur[i] ? 'sel' : ''}" data-slot="${i}" data-id="${id}">${NEW_ITEMS.has(id) ? '<span class="new">NEW</span>' : ''}<img alt="" src="${itemIconURL(id, ldCls)}"><b>${W[id].name}</b><em>${info ? info.type : stock ? 'Stock ' + nm.toLowerCase() : ''}</em>${lines ? `<ul>${lines}</ul>` : ''}</button>`;
     }).join('')}</div>`;
   }).join('');
@@ -8244,12 +8753,16 @@ function updateHud() {
   setTxt('#wname', w.name + (ws && ws.reloading ? ' · reloading' : ''));
   // meter
   let mt = null;
-  if (me.cls === 'medic') mt = ['Übercharge', Math.floor(me.uber * 100) + '%', me.uber, me.uber >= 1 && !me.uberOn];
+  if (me.cls === 'medic') mt = [W[weaponsOf(me)[1]].kritz ? 'Kritzkrieg' : 'Übercharge', Math.floor(me.uber * 100) + '%', me.uber, me.uber >= 1 && !me.uberOn];
   else if (me.cls === 'spy') mt = ['Cloak', Math.floor(me.cloak) + '%', me.cloak / 100, false];
   else if (me.cls === 'sniper' && me.scoped) mt = ['Charge', Math.floor(me.charge), (me.charge - 50) / 100, me.charge >= 150];
   else if (me.cls === 'engineer') mt = ['Metal', String(Math.floor(me.metal)), me.metal / 200, false];
   else if (me.cls === 'demo' && hasShield(me)) mt = ['Charge', me.charging ? 'CHARGING' : Math.floor(me.shieldMeter) + '%', me.shieldMeter / 100, me.shieldMeter >= 100 && !me.charging];
   else if (me.cls === 'demo') mt = ['Stickies', me.stickies.length + ' / 8', me.stickies.length / 8, false];
+  else if (w.kind === 'bow') mt = ['Draw', me.bowing ? Math.round(clamp(me.bowT / w.draw, 0, 1) * 100) + '%' : 'Hold to draw', me.bowing ? clamp(me.bowT / w.draw, 0, 1) : 0, me.bowing && me.bowT >= w.draw];
+  else if (w.ball) mt = ['Ball', now >= (me.ballReady ?? 0) ? 'Ready' : Math.ceil(me.ballReady - now) + 's', now >= (me.ballReady ?? 0) ? 1 : 1 - (me.ballReady - now) / w.ballRecharge, now >= (me.ballReady ?? 0)];
+  else if (w.revengePerKill && me.cls === 'engineer' && me.revenge > 0) mt = ['Revenge crits', String(me.revenge), me.revenge / (w.revengeMax || 35), true];
+  else if (w.drain) mt = ['G.R.U.', 'Running!', me.hp / me.maxHp, false];
   else if (me.cls === 'heavy') mt = ['Sandwich', now >= me.sandReady ? 'Ready' : Math.ceil(me.sandReady - now) + 's', now >= me.sandReady ? 1 : 1 - (me.sandReady - now) / 30, false];
   else if (me.cls === 'pyro') mt = ['Airblast', now >= me.abNext && me.ws[0].reserve >= 20 ? 'Ready' : '…', me.ws[0].reserve / 200, false];
   const m = $('#meter');
@@ -8762,6 +9275,15 @@ function vmMuzzle() {
   return camera.position.clone().addScaledVector(dir, t.length());
 }
 function shotOrigin(p) { return (p === me && vmMuzzle()) || muzzle(p); }
+function bowVM(V) {
+  const P = V.parts; if (!P.bowStr) return;
+  const w = W[curW(me)], k = me.bowing ? clamp(me.bowT / w.draw, 0, 1) : 0, pull = easeOut(k) * 0.13, ws = me.ws[me.cur];
+  P.bowStr.position.z = pull;
+  if (P.arrow) P.arrow.visible = ws.reserve > 0 && now >= ws.next - 0.15;
+  const nock = P.bowNock.clone(); nock.z += pull;
+  for (let i = 0; i < 2; i++) { const a = P.bowTips[i], sgm = P.bowSegs[i], dv = nock.clone().sub(a), L = dv.length(); sgm.scale.z = L; sgm.position.copy(a).addScaledVector(dv, 0.5); sgm.quaternion.setFromUnitVectors(new V3(0, 0, 1), dv.normalize()); }
+  if (P.rhand) { P.rhand.position.z = P.rhandZ + pull; if (P.armR) placeLimb(P.armR, P.armR.a, new V3(P.rhand.position.x + 0.01, P.rhand.position.y - 0.02, P.rhand.position.z + 0.06)); }
+}
 function updateVM(dt) {
   if (!me || !me.alive) { vmRoot.visible = false; return; }
   const wid = curW(me);
@@ -8774,6 +9296,7 @@ function updateVM(dt) {
   if (S.vmTune && S.vmTune.wid === wid) { vmCur.base.copy(S.vmTune.base); vmCur.rot.copy(S.vmTune.rot); vmCur.g.scale.setScalar(S.vmTune.scale); }
   vmRoot.visible = !(me.scoped) && me.cloakAmt < 0.95;
   animateVM(vmCur, dt);
+  bowVM(vmCur);
   // carrying a picked-up building: weapon away, the construction box held low in front of you
   const carrying = !!(blueprint && blueprint.carried);
   if (carrying && (!vmCarry || vmCarry.team !== me.team)) {
@@ -8844,7 +9367,7 @@ function updateCasings(dt) {
 // for the shot or swing that rolled them; a late Tide Turner charge (mini-crit swing) glows the whole time.
 function critState(p) {
   if (!p || !p.alive) return 0;
-  if (p.critBoost || now < (p.critGlowT ?? -9)) return 2;
+  if (p.critBoost || now < (p.critGlowT ?? -9) || now < (p.kritzT ?? -9) || (p.revenge > 0 && W[curW(p)] && W[curW(p)].revengePerKill)) return 2;
   if (chargeMini(p) || now < (p.miniGlowT ?? -9)) return 1;
   return 0;
 }
