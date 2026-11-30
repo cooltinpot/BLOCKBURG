@@ -1,0 +1,1049 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>REALISTIC CHORES SIMULATOR</title>
+<meta name="description" content="The most realistic game ever made. You have chores. Do the dishes, take out the trash, do the laundry and mow the lawn before Mom gets home.">
+<link rel="icon" href="chores-cover.jpg">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=VT323&display=swap" rel="stylesheet">
+<style>
+/* REALISTIC CHORES SIMULATOR: a cooltinpot game. One file: the page, the HUD and the game (three.js + cannon-es). */
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;overflow:hidden;background:#000;font:22px/1.25 'VT323',monospace;color:#10203a;user-select:none;-webkit-user-select:none}
+canvas{display:block}
+.px{font-family:'Press Start 2P',monospace}
+.hidden{display:none!important}
+/* screens */
+.screen{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;flex-direction:column;z-index:20;padding:20px;text-align:center}
+#title{background:repeating-linear-gradient(-45deg,#e9e2cf 0 34px,#e2d9c2 34px 68px)}
+#title h1{font:clamp(18px,4.6vw,42px)/1.35 'Press Start 2P',monospace;margin:0 0 8px;color:#10203a;text-shadow:0 4px 0 #f2b23a,0 7px 0 rgba(0,0,0,.2)}
+#title h1 small{display:block;font-size:.42em;color:#7a5a2a;text-shadow:none;margin-top:10px;letter-spacing:.08em}
+#title .sub{max-width:640px;margin:6px 0 22px;color:#33415c}
+.btn{font:15px/1 'Press Start 2P',monospace;color:#fff;background:#2fa84f;border:4px solid #10203a;padding:16px 22px;cursor:pointer;box-shadow:0 6px 0 #10203a,inset -3px -3px 0 #1d7a36,inset 3px 3px 0 #59cc75;margin:6px}
+.btn:hover{transform:translateY(-2px)}.btn:active{transform:translateY(3px);box-shadow:0 2px 0 #10203a}
+.btn.gray{background:#8a94a6;box-shadow:0 6px 0 #10203a,inset -3px -3px 0 #626b7c,inset 3px 3px 0 #b4bccb}
+.controls{display:grid;grid-template-columns:auto auto;gap:2px 16px;text-align:left;margin:18px 0 6px;background:#fff;border:4px solid #10203a;padding:12px 18px;box-shadow:0 6px 0 #10203a}
+.controls b{font:12px/1.9 'Press Start 2P',monospace}
+.note{color:#7a5a2a;font-size:20px;margin-top:10px}
+#pause,#report{background:rgba(16,32,58,.72);color:#fff}
+#pause h2,#report h2{font:24px/1.3 'Press Start 2P',monospace;margin:0 0 14px}
+.paper{background:#fffdf4;color:#10203a;border:4px solid #10203a;box-shadow:0 8px 0 #10203a;padding:18px 22px;width:min(560px,100%);text-align:left}
+.paper h3{font:14px 'Press Start 2P',monospace;margin:0 0 10px}
+.paper .row{display:flex;justify-content:space-between;gap:12px;border-bottom:2px dashed #d8d0b8;padding:2px 0}
+.paper .row.bad span:last-child{color:#c0392b}.paper .row.good span:last-child{color:#1d7a36}
+.paper .total{font:16px 'Press Start 2P',monospace;margin-top:12px;display:flex;justify-content:space-between}
+.paper .mom{margin-top:12px;background:#eef3ff;border-left:6px solid #3674cc;padding:8px 10px}
+/* HUD */
+#hud{position:fixed;inset:0;pointer-events:none;z-index:10}
+#list{position:absolute;left:14px;top:14px;background:#fffdf4;border:4px solid #10203a;box-shadow:0 5px 0 rgba(16,32,58,.6);padding:10px 14px 10px;min-width:250px;transform:rotate(-1.2deg)}
+#list h3{font:11px 'Press Start 2P',monospace;margin:0 0 6px;border-bottom:3px solid #10203a;padding-bottom:6px}
+#list .c{display:flex;gap:8px;align-items:baseline}
+#list .c i{font-style:normal;width:18px;display:inline-block}
+#list .c.done{color:#1d7a36;text-decoration:line-through}
+#clock{position:absolute;right:14px;top:14px;text-align:right;background:#10203a;color:#fff;padding:10px 14px;border:4px solid #fff;box-shadow:0 5px 0 rgba(0,0,0,.35)}
+#clock .t{font:16px 'Press Start 2P',monospace}
+#clock .m{font:14px 'Press Start 2P',monospace;color:#8be07a;margin-top:8px}
+#cross{position:absolute;left:50%;top:50%;width:8px;height:8px;margin:-4px 0 0 -4px;border-radius:50%;background:#fff;box-shadow:0 0 0 2px rgba(0,0,0,.6)}
+#prompt{position:absolute;left:50%;top:calc(50% + 26px);transform:translateX(-50%);color:#fff;font-size:24px;text-shadow:2px 2px 0 #000,-1px -1px 0 #000;white-space:nowrap}
+#meter{position:absolute;left:50%;top:calc(50% + 58px);transform:translateX(-50%);width:180px;height:14px;border:3px solid #fff;background:rgba(0,0,0,.4)}
+#meter div{height:100%;width:0;background:#8be07a}
+#phone{position:absolute;right:16px;bottom:16px;width:300px;display:flex;flex-direction:column;gap:8px;align-items:flex-end}
+.txt{background:#fff;border:3px solid #10203a;border-radius:14px 14px 4px 14px;padding:8px 12px;box-shadow:0 4px 0 rgba(16,32,58,.5);animation:pop .25s ease-out;max-width:300px}
+.txt b{display:block;font:10px 'Press Start 2P',monospace;color:#3674cc;margin-bottom:4px}
+.txt.me b{color:#c0392b}
+@keyframes pop{from{transform:translateY(12px);opacity:0}to{transform:none;opacity:1}}
+#big{position:absolute;left:50%;top:22%;transform:translateX(-50%);font:22px 'Press Start 2P',monospace;color:#fff;text-shadow:0 4px 0 #10203a,3px 3px 0 #000;white-space:nowrap;transition:opacity .4s}
+#locked{position:absolute;left:50%;bottom:24px;transform:translateX(-50%);color:#fff;text-shadow:2px 2px 0 #000}
+</style>
+</head>
+<body>
+<div id="title" class="screen">
+  <h1>REALISTIC CHORES SIMULATOR<small>THE MOST REALISTIC GAME EVER MADE</small></h1>
+  <p class="sub">It's Saturday. You have chores. Mom gets home in 6 minutes. Do the dishes, take out the trash, do the laundry and mow the lawn. Realistically.</p>
+  <div><button class="btn" id="startBtn">START CHORES</button> <a class="btn gray" href="games.html" style="text-decoration:none;display:inline-block">MORE GAMES</a></div>
+  <div class="controls">
+    <b>WASD</b><span>walk (Shift: run, Space: jump)</span>
+    <b>MOUSE</b><span>look around (click the game first)</span>
+    <b>E</b><span>pick up / put down / use</span>
+    <b>CLICK</b><span>throw (or scrub, at the sink)</span>
+    <b>ESC</b><span>pause</span>
+  </div>
+  <div class="note" id="touchNote"></div>
+</div>
+
+<div id="pause" class="screen hidden">
+  <h2>PAUSED</h2>
+  <p>The chores are still waiting.</p>
+  <div><button class="btn" id="resumeBtn">KEEP DOING CHORES</button> <button class="btn gray" id="quitBtn">GIVE UP</button></div>
+</div>
+
+<div id="report" class="screen hidden">
+  <h2 id="repTitle">MOM IS HOME</h2>
+  <div class="paper" id="repPaper"></div>
+  <div style="margin-top:16px"><button class="btn" id="againBtn">DO IT AGAIN</button> <a class="btn gray" href="games.html" style="text-decoration:none;display:inline-block">MORE GAMES</a></div>
+</div>
+
+<div id="hud" class="hidden">
+  <div id="list"><h3>CHORES (from Mom)</h3><div id="listBody"></div></div>
+  <div id="clock"><div class="t" id="clockT">6:00</div><div class="m" id="money">ALLOWANCE $0</div></div>
+  <div id="cross"></div>
+  <div id="prompt"></div>
+  <div id="meter" class="hidden"><div id="meterFill"></div></div>
+  <div id="big"></div>
+  <div id="phone"></div>
+  <div id="locked">Click the game to look around</div>
+</div>
+
+<script type="module">
+import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
+import * as CANNON from 'https://cdn.jsdelivr.net/npm/cannon-es@0.20.0/dist/cannon-es.js';
+
+const $ = (id) => document.getElementById(id);
+const rand = (a, b) => a + Math.random() * (b - a);
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const GAME_TIME = 360;   // seconds until Mom gets home
+
+/* ================= sound: everything is made up on the spot, no files ================= */
+const SFX = (() => {
+  let ac = null, master = null;
+  const wake = () => {
+    try { if (!ac) { ac = new (window.AudioContext || window.webkitAudioContext)(); master = ac.createGain(); master.gain.value = 0.6; master.connect(ac.destination); }
+      if (ac.state === 'suspended') ac.resume(); } catch { }
+  };
+  const ok = () => ac && ac.state === 'running';
+  function tone(f, dur, type = 'sine', vol = 0.2, f2 = null, delay = 0) {
+    if (!ok()) return;
+    const t = ac.currentTime + delay, o = ac.createOscillator(), g = ac.createGain();
+    o.type = type; o.frequency.setValueAtTime(f, t); if (f2) o.frequency.exponentialRampToValueAtTime(f2, t + dur);
+    g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + 0.01); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    o.connect(g).connect(master); o.start(t); o.stop(t + dur + 0.05);
+  }
+  let noiseBuf = null;
+  const nb = () => { if (!noiseBuf) { noiseBuf = ac.createBuffer(1, ac.sampleRate, ac.sampleRate); const d = noiseBuf.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; } return noiseBuf; };
+  function noise(dur, vol = 0.2, freq = 2000, type = 'bandpass', q = 1) {
+    if (!ok()) return;
+    const t = ac.currentTime, s = ac.createBufferSource(), f = ac.createBiquadFilter(), g = ac.createGain();
+    s.buffer = nb(); s.loop = true; f.type = type; f.frequency.value = freq; f.Q.value = q;
+    g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    s.connect(f).connect(g).connect(master); s.start(t); s.stop(t + dur + 0.05);
+  }
+  // sounds that keep going (mower engine, washer, running water): turned up and down
+  function loop(make) {
+    let node = null;
+    return {
+      set(on, vol = 1) {
+        if (!ok()) return;
+        if (on && !node) node = make();
+        if (node) node.g.gain.setTargetAtTime(on ? node.vol * vol : 0, ac.currentTime, 0.08);
+      },
+      pitch(k) { if (node && node.o) node.o.frequency.setTargetAtTime(node.base * k, ac.currentTime, 0.1); },
+    };
+  }
+  const engine = loop(() => {
+    const o = ac.createOscillator(), f = ac.createBiquadFilter(), g = ac.createGain(), lfo = ac.createOscillator(), lg = ac.createGain();
+    o.type = 'sawtooth'; o.frequency.value = 58; f.type = 'lowpass'; f.frequency.value = 600; g.gain.value = 0;
+    lfo.frequency.value = 23; lg.gain.value = 12; lfo.connect(lg).connect(o.frequency);
+    o.connect(f).connect(g).connect(master); o.start(); lfo.start();
+    return { g, o, vol: 0.16, base: 58 };
+  });
+  const washer = loop(() => {
+    const o = ac.createOscillator(), g = ac.createGain(), lfo = ac.createOscillator(), lg = ac.createGain();
+    o.type = 'triangle'; o.frequency.value = 72; g.gain.value = 0;
+    lfo.frequency.value = 3; lg.gain.value = 0.06; lfo.connect(lg).connect(g.gain);
+    o.connect(g).connect(master); o.start(); lfo.start();
+    return { g, o, vol: 0.1, base: 72 };
+  });
+  const water = loop(() => {
+    const s = ac.createBufferSource(), f = ac.createBiquadFilter(), g = ac.createGain();
+    s.buffer = nb(); s.loop = true; f.type = 'bandpass'; f.frequency.value = 2400; f.Q.value = 0.6; g.gain.value = 0;
+    s.connect(f).connect(g).connect(master); s.start();
+    return { g, vol: 0.12 };
+  });
+  return {
+    wake, engine, washer, water,
+    pick: () => tone(520, 0.08, 'square', 0.06, 700),
+    drop: () => tone(300, 0.1, 'triangle', 0.08, 180),
+    throw: () => noise(0.18, 0.12, 900, 'bandpass', 0.8),
+    clink: () => { tone(2200, 0.15, 'sine', 0.08); tone(3100, 0.1, 'sine', 0.05, null, 0.02); },
+    smash: () => { noise(0.45, 0.5, 4000, 'highpass', 0.5); tone(1800, 0.2, 'square', 0.05, 600); tone(2600, 0.25, 'sine', 0.06, 900, 0.05); },
+    rip: () => noise(0.35, 0.3, 1200, 'bandpass', 2),
+    thud: () => tone(90, 0.2, 'sine', 0.25, 50),
+    scrub: () => noise(0.12, 0.12, 3200, 'bandpass', 3),
+    step: () => noise(0.06, 0.05, 500, 'lowpass', 1),
+    ow: () => { tone(420, 0.12, 'square', 0.12, 300); tone(300, 0.25, 'square', 0.1, 160, 0.1); },
+    bark: () => { tone(500, 0.08, 'sawtooth', 0.15, 320); tone(520, 0.1, 'sawtooth', 0.12, 300, 0.16); },
+    buzz: () => { for (let i = 0; i < 3; i++) tone(180, 0.08, 'square', 0.05, null, i * 0.11); },
+    ding: () => { tone(880, 0.15, 'sine', 0.15); tone(1320, 0.3, 'sine', 0.12, null, 0.12); },
+    done: () => { [523, 659, 784, 1047].forEach((f, i) => tone(f, 0.18, 'square', 0.07, null, i * 0.09)); },
+    beep: () => tone(1500, 0.07, 'square', 0.06),
+  };
+})();
+
+/* ================= renderer, scene, physics ================= */
+const renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 1.5));
+renderer.setSize(innerWidth, innerHeight);
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+document.body.prepend(renderer.domElement);
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x9fd3ff);
+scene.fog = new THREE.Fog(0x9fd3ff, 30, 70);
+const camera = new THREE.PerspectiveCamera(72, innerWidth / innerHeight, 0.05, 200);
+addEventListener('resize', () => { renderer.setSize(innerWidth, innerHeight); camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); });
+
+scene.add(new THREE.HemisphereLight(0xffffff, 0x8a7a5a, 0.9));
+const sun = new THREE.DirectionalLight(0xfff1d6, 1.6);
+sun.position.set(12, 22, 14); sun.castShadow = true;
+sun.shadow.mapSize.set(1024, 1024);
+Object.assign(sun.shadow.camera, { left: -22, right: 22, top: 22, bottom: -22, near: 1, far: 60 });
+scene.add(sun);
+const indoor = new THREE.PointLight(0xfff0d0, 0.6, 14); indoor.position.set(-5, 2.7, -5); scene.add(indoor);
+const indoor2 = new THREE.PointLight(0xfff0d0, 0.5, 14); indoor2.position.set(5, 2.7, -3); scene.add(indoor2);
+
+const world = new CANNON.World({ gravity: new CANNON.Vec3(0, -9.82, 0) });
+world.broadphase = new CANNON.SAPBroadphase(world);
+world.allowSleep = true;
+world.defaultContactMaterial.friction = 0.45;
+world.defaultContactMaterial.restitution = 0.08;
+const G_PLAYER = 1, G_ITEM = 2, G_STATIC = 4;
+// you, the dog and the mower are moved by setting their speed every frame, so they don't use ground friction
+// (cannon's friction would stop them dead every step); their own code does the slowing down instead.
+// (everything else gets world.defaultMaterial on purpose: the slick rule only works when both sides have a material)
+const SLICK = new CANNON.Material('slick');
+world.addContactMaterial(new CANNON.ContactMaterial(SLICK, world.defaultMaterial, { friction: 0, restitution: 0 }));
+world.addContactMaterial(new CANNON.ContactMaterial(SLICK, SLICK, { friction: 0, restitution: 0 }));
+
+const mat = (c, o = {}) => new THREE.MeshStandardMaterial({ color: c, roughness: 0.85, ...o });
+const M = {
+  wall: mat(0xf1e9d8), wallOut: mat(0xc9b38f), floorWood: mat(0xb07d4f), floorTile: mat(0xe8e4dc), floorLaundry: mat(0xbfc6cf),
+  counter: mat(0xd9d4c9), cabinet: mat(0x7f5a3a), steel: mat(0xb9c0c8, { metalness: 0.6, roughness: 0.35 }), dark: mat(0x2b2f36),
+  grass: mat(0x5aa83c), concrete: mat(0xbdb8ae), road: mat(0x3d3f44), white: mat(0xf6f6f2), couch: mat(0x4e6fa8), wood: mat(0x8a5a32),
+  binGreen: mat(0x2f6b3a), binGray: mat(0x6b7078), fence: mat(0xe9e4d6), red: mat(0xc8312b), black: mat(0x1a1a1a), dog: mat(0x9a6634), dogDark: mat(0x5a3a1e),
+};
+
+function boxMesh(w, h, d, m, x, y, z, shadow = true) {
+  const me = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m);
+  me.position.set(x, y, z); me.castShadow = shadow; me.receiveShadow = true; scene.add(me); return me;
+}
+const statics = [];
+// a solid block: something you see and bump into. furniture: true means you can stub your toe on it
+function solid(w, h, d, m, x, y, z, opts = {}) {
+  const me = m ? boxMesh(w, h, d, m, x, y, z, opts.shadow !== false) : null;
+  const b = new CANNON.Body({ mass: 0, shape: new CANNON.Box(new CANNON.Vec3(w / 2, h / 2, d / 2)), position: new CANNON.Vec3(x, y, z), material: world.defaultMaterial });
+  b.collisionFilterGroup = G_STATIC; b.collisionFilterMask = G_PLAYER | G_ITEM;
+  b.userData = { furniture: !!opts.furniture, name: opts.name || '' };
+  world.addBody(b); statics.push(b);
+  return { mesh: me, body: b };
+}
+
+/* ================= the house ================= */
+// ground
+const groundBody = new CANNON.Body({ mass: 0, shape: new CANNON.Plane(), material: world.defaultMaterial });
+groundBody.quaternion.setFromEuler(-Math.PI / 2, 0, 0);
+groundBody.collisionFilterGroup = G_STATIC; groundBody.collisionFilterMask = G_PLAYER | G_ITEM;
+world.addBody(groundBody);
+const groundMesh = new THREE.Mesh(new THREE.PlaneGeometry(120, 120), M.grass); groundMesh.rotation.x = -Math.PI / 2; groundMesh.receiveShadow = true; scene.add(groundMesh);
+// floors (just pictures: the ground does the work)
+const floor = (w, d, m, x, z) => { const f = new THREE.Mesh(new THREE.PlaneGeometry(w, d), m); f.rotation.x = -Math.PI / 2; f.position.set(x, 0.005, z); f.receiveShadow = true; scene.add(f); };
+floor(10, 12, M.floorTile, -5, -4); floor(10, 12, M.floorWood, 5, -4); floor(5, 5, M.floorLaundry, 7.5, -7.5);
+floor(2.2, 14.5, M.concrete, 0, 9.4);                  // the path to the street
+floor(60, 5, M.road, 0, 19);                            // the street
+floor(60, 0.6, M.concrete, 0, 16.3);                    // the curb strip
+// stripes on the road
+for (let x = -28; x < 30; x += 4) floor(2, 0.18, M.white, x, 19);
+
+const H = 3, T = 0.2;
+// wall from (x1,z1) to (x2,z2) along one axis, with gaps (doorways) given as [from, to] along it
+function wall(x1, z1, x2, z2, gaps = [], m = M.wall) {
+  const alongX = z1 === z2, a = alongX ? Math.min(x1, x2) : Math.min(z1, z2), b = alongX ? Math.max(x1, x2) : Math.max(z1, z2);
+  const parts = []; let s = a;
+  for (const [g1, g2] of gaps.sort((p, q) => p[0] - q[0])) { if (g1 > s) parts.push([s, g1]); s = g2; }
+  if (s < b) parts.push([s, b]);
+  for (const [p, q] of parts) {
+    const len = q - p, mid = (p + q) / 2;
+    if (alongX) solid(len, H, T, m, mid, H / 2, z1); else solid(T, H, len, m, x1, H / 2, mid);
+  }
+  // above each doorway
+  for (const [g1, g2] of gaps) { const len = g2 - g1, mid = (g1 + g2) / 2; if (alongX) boxMesh(len, 0.8, T, m, mid, H - 0.4, z1); else boxMesh(T, 0.8, len, m, x1, H - 0.4, mid); }
+}
+wall(-10, -10, 10, -10, [], M.wallOut);                 // back
+wall(-10, -10, -10, 2, [], M.wallOut);                  // left
+wall(10, -10, 10, 2, [], M.wallOut);                    // right
+wall(-10, 2, 10, 2, [[-0.9, 0.9]], M.wallOut);          // front, with the front door
+wall(0, -10, 0, 2, [[-7, -4.6], [-1.4, 2]]);            // kitchen | living room
+wall(5, -10, 5, -5, []);                                // laundry room side
+wall(5, -5, 10, -5, [[8.6, 9.7]]);                      // laundry room front (door past the TV)
+// ceiling (lets the sun through so the shadows stay simple)
+const ceil = new THREE.Mesh(new THREE.PlaneGeometry(20, 12), M.wall); ceil.rotation.x = Math.PI / 2; ceil.position.set(0, H - 0.03, -4); scene.add(ceil);
+const roof = new THREE.Mesh(new THREE.BoxGeometry(21, 0.3, 13), mat(0x7a3b2e)); roof.position.set(0, H + 0.15, -4); scene.add(roof);
+// windows (just for looks: a frame and a pane, poking through the wall so you see them inside and out)
+const glass = new THREE.MeshStandardMaterial({ color: 0xa9d6f5, roughness: 0.15, metalness: 0.2, emissive: 0x1a3550 });
+function windowAt(x, z, alongX) {
+  const w = 1.4, h = 1.05;
+  if (alongX) { boxMesh(w + 0.16, h + 0.16, 0.26, M.white, x, 1.6, z, false); boxMesh(w, h, 0.28, glass, x, 1.6, z, false); boxMesh(0.06, h, 0.3, M.white, x, 1.6, z, false); }
+  else { boxMesh(0.26, h + 0.16, w + 0.16, M.white, x, 1.6, z, false); boxMesh(0.28, h, w, glass, x, 1.6, z, false); boxMesh(0.3, h, 0.06, M.white, x, 1.6, z, false); }
+}
+for (const x of [-6.5, -3.5, 3.5, 6.5]) windowAt(x, 2, true);
+windowAt(-3, -10, true); windowAt(3, -10, true); windowAt(-10, -5, false); windowAt(10, -1.5, false);
+// a mailbox by the street
+boxMesh(0.08, 1.0, 0.08, M.wood, -1.6, 0.5, 15.9); boxMesh(0.32, 0.26, 0.5, mat(0x3674cc), -1.6, 1.1, 15.9);
+// front door frame
+boxMesh(0.12, 2.2, 0.26, M.wood, -0.95, 1.1, 2, false); boxMesh(0.12, 2.2, 0.26, M.wood, 0.95, 1.1, 2, false);
+
+// kitchen
+solid(0.8, 1.9, 0.8, M.white, -9.5, 0.95, -9.5, { furniture: true, name: 'fridge' });
+solid(8, 0.94, 0.7, M.cabinet, -5, 0.47, -9.55, { furniture: true, name: 'counter' });
+boxMesh(8, 0.04, 0.72, M.counter, -5, 0.925, -9.55);
+// the sink: a steel basin and a tap
+boxMesh(1.0, 0.03, 0.6, M.steel, -6, 0.945, -9.55);
+boxMesh(0.06, 0.35, 0.06, M.steel, -6, 1.1, -9.8); boxMesh(0.06, 0.06, 0.25, M.steel, -6, 1.26, -9.7);
+const waterStream = boxMesh(0.03, 0.3, 0.03, new THREE.MeshStandardMaterial({ color: 0x9fd8ff, transparent: true, opacity: 0.6 }), -6, 1.1, -9.58, false); waterStream.visible = false;
+// the drying rack
+const rackMat = mat(0xdadfe6, { metalness: 0.4 });
+for (let i = 0; i < 7; i++) boxMesh(0.02, 0.18, 0.5, rackMat, -3.55 + i * 0.18, 1.03, -9.55, false);
+boxMesh(1.2, 0.02, 0.55, rackMat, -3, 0.95, -9.55, false);
+// the table (one solid block; you can't crawl under it anyway)
+boxMesh(2.0, 0.06, 1.2, M.wood, -5, 0.75, -4);
+for (const [lx, lz] of [[-0.9, -0.5], [0.9, -0.5], [-0.9, 0.5], [0.9, 0.5]]) boxMesh(0.07, 0.72, 0.07, M.wood, -5 + lx, 0.36, -4 + lz);
+solid(2.0, 0.78, 1.2, null, -5, 0.39, -4, { furniture: true, name: 'table' });
+// kitchen trash can (open top)
+function openBox(cx, cz, w, d, h, wallT, m, bottom = 0) {
+  const parts = [];
+  parts.push(solid(w, wallT, d, m, cx, bottom + wallT / 2, cz));
+  parts.push(solid(wallT, h, d, m, cx - w / 2 + wallT / 2, h / 2, cz));
+  parts.push(solid(wallT, h, d, m, cx + w / 2 - wallT / 2, h / 2, cz));
+  parts.push(solid(w, h, wallT, m, cx, h / 2, cz - d / 2 + wallT / 2));
+  parts.push(solid(w, h, wallT, m, cx, h / 2, cz + d / 2 - wallT / 2));
+  return parts;
+}
+openBox(-9.3, -1.2, 0.72, 0.72, 0.75, 0.05, M.binGray);
+
+// living room
+solid(2.6, 0.5, 0.95, M.couch, 7, 0.25, 0.9, { furniture: true, name: 'couch' });
+solid(2.6, 0.9, 0.25, M.couch, 7, 0.45, 1.35, { furniture: true });
+solid(0.25, 0.7, 0.95, M.couch, 5.75, 0.35, 0.9, { furniture: true }); solid(0.25, 0.7, 0.95, M.couch, 8.25, 0.35, 0.9, { furniture: true });
+solid(1.2, 0.4, 0.7, M.wood, 7, 0.2, -0.6, { furniture: true, name: 'coffee table' });
+solid(2.0, 0.5, 0.45, M.wood, 7, 0.25, -4.6, { furniture: true, name: 'TV stand' });
+boxMesh(1.7, 0.95, 0.08, M.black, 7, 1.0, -4.65);
+const tvScreen = boxMesh(1.55, 0.82, 0.01, new THREE.MeshBasicMaterial({ color: 0x3b6bd6 }), 7, 1.0, -4.6, false);
+solid(0.5, 0.9, 0.5, mat(0x3c8a4a), 1.0, 0.45, -9.2, { furniture: true, name: 'plant' });   // a sad plant in the hall
+// laundry room: the washer (open top so you can toss clothes in)
+const WASH = { x: 8.6, z: -9.2, inner: 0.56 };
+const washerGroup = new THREE.Group(); scene.add(washerGroup);
+{
+  const shell = new THREE.Mesh(new THREE.BoxGeometry(0.72, 0.95, 0.72), M.white); shell.position.y = 0.475; shell.castShadow = true; washerGroup.add(shell);
+  const hole = new THREE.Mesh(new THREE.BoxGeometry(0.58, 0.02, 0.58), M.dark); hole.position.y = 0.955; washerGroup.add(hole);
+  const panel = new THREE.Mesh(new THREE.BoxGeometry(0.72, 0.18, 0.06), mat(0xdde3ea)); panel.position.set(0, 1.03, 0.33); washerGroup.add(panel);
+  const knob = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 0.04, 12), M.dark); knob.rotation.x = Math.PI / 2; knob.position.set(0.2, 1.03, 0.3); washerGroup.add(knob);
+  washerGroup.position.set(WASH.x, 0, WASH.z);
+  washerGroup.rotation.y = Math.PI;   // the panel faces into the room
+}
+const washerParts = openBox(WASH.x, WASH.z, 0.72, 0.72, 0.95, 0.08, null, 0.22);
+for (const p of washerParts) p.body.userData = { furniture: true, name: 'washer' };
+
+// the yard: fence, curb bin, the lawn
+const fenceM = M.fence;
+for (const x of [-10.05, 10.05]) { solid(0.12, 1.1, 14, fenceM, x, 0.55, 9); }
+const BIN = { x: 5.5, z: 15.4, w: 0.9 };
+openBox(BIN.x, BIN.z, BIN.w, BIN.w, 0.85, 0.06, M.binGreen);
+boxMesh(0.95, 0.06, 0.25, M.binGreen, BIN.x, 0.88, BIN.z + 0.55, false);   // its lid, flipped open
+// invisible edges of the world
+solid(40, 4, 1, null, 0, 2, 24); solid(1, 4, 40, null, -16, 2, 6); solid(1, 4, 40, null, 16, 2, 6); solid(40, 4, 1, null, 0, 2, -12);
+// some neighbors' houses across the street, for looks
+for (const [x, c] of [[-12, 0xd8b48a], [0, 0xa9c4d8], [12, 0xc9a9c9]]) { boxMesh(9, 4, 6, mat(c), x, 2, 27); boxMesh(9.4, 0.4, 6.4, mat(0x6b4a3a), x, 4.2, 27); }
+
+// the grass: lots of little clumps that get shorter when the mower goes over them
+const LAWN = { x0: -9.75, z0: 2.75, step: 0.5, cols: 40, rows: 27 };
+const lawnCells = [];   // { x, z, cut }
+for (let r = 0; r < LAWN.rows; r++) for (let c = 0; c < LAWN.cols; c++) {
+  const x = LAWN.x0 + c * LAWN.step, z = LAWN.z0 + r * LAWN.step;
+  if (Math.abs(x) < 1.2) continue;   // the path
+  lawnCells.push({ x, z, cut: false, i: lawnCells.length });
+}
+const clumpGeo = new THREE.ConeGeometry(0.2, 0.34, 4, 1); clumpGeo.translate(0, 0.17, 0);
+const grassMesh = new THREE.InstancedMesh(clumpGeo, new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 1 }), lawnCells.length);
+grassMesh.receiveShadow = true;
+const tmpM = new THREE.Matrix4(), tmpQ = new THREE.Quaternion(), tmpS = new THREE.Vector3(), tmpP = new THREE.Vector3(), tmpC = new THREE.Color();
+function setGrass(cell) {
+  tmpP.set(cell.x + cell.ox, 0, cell.z + cell.oz); tmpQ.setFromEuler(new THREE.Euler(0, cell.ry, 0));
+  tmpS.set(1.25, cell.cut ? 0.22 : cell.h, 1.25); tmpM.compose(tmpP, tmpQ, tmpS); grassMesh.setMatrixAt(cell.i, tmpM);
+  grassMesh.setColorAt(cell.i, tmpC.setHSL(cell.cut ? 0.22 : 0.27 + cell.hue, cell.cut ? 0.45 : 0.6, cell.cut ? 0.42 : 0.34));
+}
+for (const cell of lawnCells) { Object.assign(cell, { ox: rand(-0.12, 0.12), oz: rand(-0.12, 0.12), ry: rand(0, 6), h: rand(0.9, 1.5), hue: rand(-0.02, 0.03) }); setGrass(cell); }
+grassMesh.instanceMatrix.needsUpdate = true; grassMesh.instanceColor.needsUpdate = true;
+scene.add(grassMesh);
+
+/* ================= things you can pick up ================= */
+const items = [];
+const pickMeshes = [];   // what the crosshair can point at
+function addItem(kind, mesh, shape, mass, x, y, z, extra = {}) {
+  const body = new CANNON.Body({ mass, shape, position: new CANNON.Vec3(x, y, z), linearDamping: 0.05, angularDamping: 0.3, material: world.defaultMaterial });
+  body.collisionFilterGroup = G_ITEM; body.collisionFilterMask = G_PLAYER | G_ITEM | G_STATIC;
+  body.sleepSpeedLimit = 0.15; body.sleepTimeLimit = 0.6;
+  world.addBody(body);
+  mesh.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; o.userData.item = null; } });
+  scene.add(mesh);
+  const it = { kind, mesh, body, alive: true, ...extra };
+  mesh.traverse(o => { if (o.isMesh) { o.userData.item = it; pickMeshes.push(o); } });
+  body.userData = { item: it };
+  items.push(it);
+  return it;
+}
+
+// dirty dishes: brown and gross until you scrub them
+const DIRTY = new THREE.Color(0x7a5a2e), CLEAN = new THREE.Color(0xf7f7f2);
+function makeDish(x, z, cup) {
+  const m = new THREE.MeshStandardMaterial({ color: DIRTY.clone(), roughness: 0.5 });
+  let mesh, shape;
+  if (cup) { mesh = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.045, 0.11, 14), m); shape = new CANNON.Box(new CANNON.Vec3(0.05, 0.055, 0.05)); }
+  else { mesh = new THREE.Mesh(new THREE.CylinderGeometry(0.13, 0.1, 0.03, 18), m); shape = new CANNON.Box(new CANNON.Vec3(0.12, 0.016, 0.12)); }
+  const g = new THREE.Group(); g.add(mesh);
+  // crumbs on top, so you can see it's gross
+  const crumbs = new THREE.Mesh(new THREE.CylinderGeometry(cup ? 0.03 : 0.07, cup ? 0.03 : 0.07, 0.012, 8), mat(0x5a3a12)); crumbs.position.y = cup ? 0.05 : 0.02; g.add(crumbs);
+  return addItem('dish', g, shape, cup ? 0.25 : 0.4, x, 0.82, z, { dirt: 1, m, crumbs, cup, name: cup ? 'mug' : 'plate' });
+}
+// clothes: floppy and everywhere
+const CLOTHES = [
+  ['sock', 0.16, 0.035, 0.07, 0xffffff], ['sock', 0.16, 0.035, 0.07, 0xffffff], ['sock', 0.16, 0.035, 0.07, 0x3674cc], ['sock', 0.16, 0.035, 0.07, 0xd84a3a],
+  ['shirt', 0.36, 0.04, 0.3, 0xf2b23a], ['shirt', 0.36, 0.04, 0.3, 0x59cc75], ['pants', 0.3, 0.05, 0.46, 0x2c4a7a], ['pants', 0.3, 0.05, 0.46, 0x6b5a40],
+];
+function makeCloth([name, w, h, d, c], x, z) {
+  const mesh = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat(c));
+  const it = addItem('cloth', mesh, new CANNON.Box(new CANNON.Vec3(w / 2, h / 2, d / 2)), 0.15, x, 0.1, z, { name });
+  it.body.quaternion.setFromEuler(0, rand(0, 6), 0);
+  it.body.linearDamping = 0.3; it.body.angularDamping = 0.6;
+  return it;
+}
+// the trash bag: heavy, smelly, can rip
+function makeBag() {
+  const g = new THREE.Group();
+  const bag = new THREE.Mesh(new THREE.IcosahedronGeometry(0.29, 1), mat(0x23302a, { roughness: 0.4 })); bag.scale.set(1, 1.15, 1); g.add(bag);
+  const tie = new THREE.Mesh(new THREE.ConeGeometry(0.06, 0.14, 6), mat(0x23302a)); tie.position.y = 0.36; g.add(tie);
+  return addItem('bag', g, new CANNON.Sphere(0.3), 7, -9.3, 0.4, -1.2, { name: 'trash bag', heavy: true });
+}
+// garbage that falls out of a ripped bag
+function makeGarbage(x, y, z) {
+  const kinds = [[0.12, 0.2, 0.12, 0xd84a3a], [0.2, 0.03, 0.15, 0xe8e2cf], [0.1, 0.1, 0.1, 0x8a5a32], [0.18, 0.06, 0.12, 0x3674cc]];
+  const [w, h, d, c] = kinds[(Math.random() * kinds.length) | 0];
+  const it = addItem('garbage', new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat(c)), new CANNON.Box(new CANNON.Vec3(w / 2, h / 2, d / 2)), 0.2, x, y, z, { name: 'garbage' });
+  it.body.velocity.set(rand(-2, 2), rand(1, 3), rand(-2, 2));
+  return it;
+}
+// the lawn mower
+function makeMower() {
+  const g = new THREE.Group();
+  const deck = new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.22, 0.8), M.red); deck.position.y = 0; g.add(deck);
+  const motor = new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.17, 0.22, 12), M.black); motor.position.set(0, 0.2, 0.05); g.add(motor);
+  for (const [wx, wz] of [[-0.33, -0.3], [0.33, -0.3], [-0.33, 0.3], [0.33, 0.3]]) { const w = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.09, 0.06, 12), M.black); w.rotation.z = Math.PI / 2; w.position.set(wx, -0.08, wz); g.add(w); }
+  for (const hx of [-0.22, 0.22]) { const h = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.04, 0.85), M.dark); h.position.set(hx, 0.38, 0.62); h.rotation.x = -0.75; g.add(h); }
+  const bar = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.05, 0.05), M.dark); bar.position.set(0, 0.67, 0.95); g.add(bar);
+  const it = addItem('mower', g, new CANNON.Box(new CANNON.Vec3(0.31, 0.17, 0.4)), 30, -7.5, 0.3, 4.2, { name: 'lawn mower', on: false, runaway: 0, stuck: 0 });
+  it.body.linearDamping = 0.6; it.body.angularDamping = 0.9; it.body.material = SLICK;
+  return it;
+}
+
+/* ================= the dog ================= */
+const dog = (() => {
+  const g = new THREE.Group();
+  const body = new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.26, 0.62), M.dog); body.position.y = 0.38; g.add(body);
+  const head = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.24, 0.26), M.dog); head.position.set(0, 0.56, -0.38); g.add(head);
+  const snout = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.1, 0.12), M.dogDark); snout.position.set(0, 0.5, -0.55); g.add(snout);
+  for (const ex of [-0.1, 0.1]) { const ear = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.14, 0.08), M.dogDark); ear.position.set(ex, 0.68, -0.34); g.add(ear); }
+  const legs = [];
+  for (const [lx, lz] of [[-0.1, -0.22], [0.1, -0.22], [-0.1, 0.22], [0.1, 0.22]]) { const l = new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.26, 0.07), M.dogDark); l.position.set(lx, 0.13, lz); g.add(l); legs.push(l); }
+  const tail = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.05, 0.25), M.dog); tail.position.set(0, 0.5, 0.38); tail.rotation.x = 0.6; g.add(tail);
+  g.traverse(o => { if (o.isMesh) { o.castShadow = true; o.userData.dog = true; pickMeshes.push(o); } });
+  scene.add(g);
+  const b = new CANNON.Body({ mass: 12, shape: new CANNON.Sphere(0.22), position: new CANNON.Vec3(6, 0.25, -2), fixedRotation: true, linearDamping: 0.4, material: SLICK });
+  b.collisionFilterGroup = G_ITEM; b.collisionFilterMask = G_PLAYER | G_ITEM | G_STATIC;
+  b.allowSleep = false;
+  world.addBody(b);
+  return { g, b, legs, tail, yaw: 0, path: [], state: 'wander', wait: 2, carrying: null, stealT: 25, barkT: 0 };
+})();
+// places the dog can walk between (it can't find its way through walls on its own)
+const NODES = {
+  kitchen: [-5, -6.5], kitchenDoor: [0, -5.8], kitchen2: [-6, -1.5], living: [3.5, -2], hall: [2.5, -7.5], laundryDoor: [9.15, -4.4], laundry: [8.6, -6.8],
+  livingFront: [0, 0.6], frontIn: [0, 1.2], frontOut: [0, 3.2], yard: [5, 8], yard2: [-5, 8],
+};
+const EDGES = [['kitchen', 'kitchenDoor'], ['kitchen', 'kitchen2'], ['kitchen2', 'livingFront'], ['kitchenDoor', 'living'], ['kitchenDoor', 'hall'], ['living', 'hall'],
+  ['living', 'laundryDoor'], ['laundryDoor', 'laundry'], ['living', 'livingFront'], ['livingFront', 'frontIn'], ['frontIn', 'frontOut'], ['frontOut', 'yard'], ['frontOut', 'yard2'], ['yard', 'yard2']];
+function nearestNode(x, z) { let best = null, bd = 1e9; for (const [k, [nx, nz]] of Object.entries(NODES)) { const d = (nx - x) ** 2 + (nz - z) ** 2; if (d < bd) { bd = d; best = k; } } return best; }
+function route(from, to) {
+  const prev = { [from]: null }, q = [from];
+  while (q.length) { const n = q.shift(); if (n === to) break; for (const [a, b] of EDGES) { const m = a === n ? b : b === n ? a : null; if (m && !(m in prev)) { prev[m] = n; q.push(m); } } }
+  const out = []; for (let n = to; n; n = prev[n]) out.unshift(NODES[n]); return out;
+}
+function dogGo(x, z) { dog.path = [...route(nearestNode(dog.b.position.x, dog.b.position.z), nearestNode(x, z)), [x, z]]; }
+
+/* ================= the player ================= */
+const player = (() => {
+  const b = new CANNON.Body({ mass: 70, shape: new CANNON.Sphere(0.35), position: new CANNON.Vec3(2.5, 0.36, 0.4), fixedRotation: true, linearDamping: 0, material: SLICK });
+  b.collisionFilterGroup = G_PLAYER; b.collisionFilterMask = G_ITEM | G_STATIC; b.allowSleep = false;
+  world.addBody(b);
+  return { b, yaw: Math.PI * 0.25, pitch: -0.05, held: null, limp: 0, stepT: 0, bobT: 0 };
+})();
+// stubbing your toe: running into furniture hurts, realistically
+player.b.addEventListener('collide', (e) => {
+  const other = e.body;
+  if (!game.on || !other.userData?.furniture || player.limp > 0) return;
+  const v = player.b.velocity, speed = Math.hypot(v.x, v.z);
+  if (speed > 4.2 && Math.random() < 0.5) {
+    player.limp = 2.5; SFX.ow(); bigText('OW! MY TOE!'); stat.toes++;
+    if (stat.toes === 1) momText('did you just yell. are you running in the house again');
+    else if (stat.toes === 3) momText('you have stubbed your toe 3 times. walk.');
+  }
+});
+
+/* ================= game state ================= */
+const game = { on: false, paused: false, t: GAME_TIME, over: false, momLines: new Set() };
+const stat = { broken: 0, toes: 0, ripped: false, petted: 0, washedCount: 0, mowerStreet: false, scrubbed: 0 };
+let dishes = [], clothes = [], bag = null, mower = null;
+const washer = { running: 0, load: [], shake: 0, offX: 0, offZ: 0, done: 0 };
+
+function setup() {
+  for (const it of items) { world.removeBody(it.body); scene.remove(it.mesh); }
+  items.length = 0;
+  for (let i = pickMeshes.length - 1; i >= 0; i--) if (pickMeshes[i].userData.item) pickMeshes.splice(i, 1);
+  dishes = [];
+  const spots = [[-5.6, -4.3], [-4.5, -4.25], [-5.5, -3.65], [-4.35, -3.7], [-5.0, -3.95], [-4.85, -4.45]];
+  spots.forEach(([x, z], i) => dishes.push(makeDish(x + rand(-0.05, 0.05), z + rand(-0.05, 0.05), i >= 4)));
+  clothes = [];
+  const clothSpots = [[3, -1], [8.4, -0.4], [6, -2.6], [2.4, -8.2], [4.2, -3.6], [6.6, 0.4], [1.6, -5.5], [8.8, -3.2]];
+  CLOTHES.forEach((c, i) => clothes.push(makeCloth(c, clothSpots[i][0] + rand(-0.3, 0.3), clothSpots[i][1] + rand(-0.3, 0.3))));
+  clothes[5].body.position.set(6.6, 0.6, 0.8);   // (one shirt is on the couch, obviously)
+  bag = makeBag(); mower = makeMower();
+  for (const cell of lawnCells) { cell.cut = false; setGrass(cell); }
+  grassMesh.instanceMatrix.needsUpdate = true; grassMesh.instanceColor.needsUpdate = true;
+  Object.assign(washer, { running: 0, load: [], shake: 0, offX: 0, offZ: 0, done: 0 });
+  moveWasher(0, 0);
+  Object.assign(stat, { broken: 0, toes: 0, ripped: false, petted: 0, washedCount: 0, mowerStreet: false, scrubbed: 0 });
+  Object.assign(game, { t: GAME_TIME, over: false, ending: false, momLines: new Set(), run: (game.run || 0) + 1 });
+  player.b.position.set(2.5, 0.36, 0.4); player.b.velocity.set(0, 0, 0); player.yaw = Math.PI * 0.25; player.pitch = -0.05; player.held = null; player.limp = 0;
+  dog.b.position.set(6, 0.25, -2); dog.b.velocity.set(0, 0, 0); dog.path = []; dog.state = 'wander'; dog.carrying = null; dog.stealT = 25;
+  $('phone').innerHTML = '';
+}
+
+/* ================= HUD helpers ================= */
+let bigTimer = 0;
+function bigText(s) { $('big').textContent = s; $('big').style.opacity = 1; bigTimer = 1.8; }
+function momText(s, key) {
+  if (key) { if (game.momLines.has(key)) return; game.momLines.add(key); }
+  const d = document.createElement('div'); d.className = 'txt'; d.innerHTML = `<b>MOM</b>${s}`;
+  $('phone').appendChild(d); SFX.buzz();
+  while ($('phone').children.length > 3) $('phone').firstChild.remove();
+  setTimeout(() => d.remove(), 7000);
+}
+function meTextLine(s) {
+  const d = document.createElement('div'); d.className = 'txt me'; d.innerHTML = `<b>YOU</b>${s}`;
+  $('phone').appendChild(d); while ($('phone').children.length > 3) $('phone').firstChild.remove();
+  setTimeout(() => d.remove(), 6000);
+}
+
+/* ================= input ================= */
+const keys = {};
+let mouseDown = false, locked = false;
+addEventListener('keydown', (e) => {
+  if (!game.on) return;
+  keys[e.code] = true;
+  if (e.code === 'KeyE') interact();
+  if (e.code === 'Space') { e.preventDefault(); jump(); }
+  if (e.code === 'Escape' || e.code === 'KeyP') pause(true);
+});
+addEventListener('keyup', (e) => { keys[e.code] = false; });
+renderer.domElement.addEventListener('mousedown', (e) => {
+  SFX.wake();
+  if (!game.on || game.paused) return;
+  if (!locked) { renderer.domElement.requestPointerLock?.(); }
+  if (e.button === 0) { mouseDown = true; clickUse(); }
+});
+addEventListener('mouseup', () => { mouseDown = false; });
+document.addEventListener('pointerlockchange', () => {
+  locked = document.pointerLockElement === renderer.domElement;
+  $('locked').classList.toggle('hidden', locked);
+  if (!locked && game.on && !game.over && !game.paused && !game.testing) pause(true);
+});
+addEventListener('mousemove', (e) => {
+  if (!locked || !game.on) return;
+  player.yaw -= e.movementX * 0.0024; player.pitch = clamp(player.pitch - e.movementY * 0.0024, -1.45, 1.45);
+});
+
+function pause(on) {
+  if (game.over || !game.on) return;
+  game.paused = on;
+  $('pause').classList.toggle('hidden', !on);
+  if (on) { document.exitPointerLock?.(); SFX.engine.set(false); SFX.washer.set(false); SFX.water.set(false); }
+}
+$('resumeBtn').onclick = () => { pause(false); renderer.domElement.requestPointerLock?.(); };
+$('quitBtn').onclick = () => { pause(false); endGame('quit'); };
+
+/* ================= picking things up ================= */
+const ray = new THREE.Raycaster();
+const fwd = new THREE.Vector3();
+function lookTarget(maxDist = 2.6) {
+  camera.getWorldDirection(fwd);
+  ray.set(camera.position, fwd); ray.far = maxDist;
+  const hits = ray.intersectObjects([...pickMeshes, ...washerGroup.children], false);
+  for (const h of hits) {
+    const it = h.object.userData.item;
+    if (it && it === player.held) continue;
+    if (it && it.alive) return { item: it, dist: h.distance };
+    if (h.object.userData.dog) return { dog: true, dist: h.distance };
+    if (washerGroup.children.includes(h.object)) return { washer: true, dist: h.distance };
+  }
+  return null;
+}
+function grab(it) {
+  if (it === dog.carrying) { dog.carrying = null; bigText('YOINK'); }
+  player.held = it; it.body.allowSleep = false; it.body.wakeUp();   // (a sleeping thing would stop following your hands)
+  it.body.collisionFilterMask = G_ITEM | G_STATIC;   // (doesn't shove you around while you carry it)
+  if (it.kind === 'mower') { it.on = true; it.runaway = 0; SFX.engine.set(true); if (!game.momLines.has('mowStart')) momText('make it straight lines. the neighbors can see', 'mowStart'); }
+  SFX.pick();
+}
+function letGo(throwIt = false) {
+  const it = player.held; if (!it) return;
+  player.held = null; it.body.allowSleep = true;
+  it.body.collisionFilterMask = G_PLAYER | G_ITEM | G_STATIC;
+  if (it.kind === 'mower') {
+    // let go of a running mower and it just... keeps going. realistically.
+    it.runaway = 14; it.stuck = 0;
+    if (!game.momLines.has('runaway')) { bigText('UH OH'); }
+    return;
+  }
+  if (throwIt) {
+    camera.getWorldDirection(fwd);
+    const power = it.heavy ? 4 : 9;
+    it.body.velocity.set(fwd.x * power + player.b.velocity.x, fwd.y * power + 1.5, fwd.z * power + player.b.velocity.z);
+    it.body.angularVelocity.set(rand(-6, 6), rand(-6, 6), rand(-6, 6));
+    it.thrownAt = performance.now();
+    SFX.throw();
+  } else SFX.drop();
+}
+function interact() {
+  if (game.paused) return;
+  if (player.held) { letGo(false); return; }
+  const t = lookTarget();
+  if (!t) return;
+  if (t.item) { grab(t.item); return; }
+  if (t.dog) { petDog(); return; }
+  if (t.washer) startWasher();
+}
+function clickUse() {
+  const it = player.held;
+  if (!it) return;
+  if (it.kind === 'dish' && inSink(it)) return;   // scrubbing (held down: see the loop)
+  if (it.kind === 'mower') return;
+  letGo(true);
+}
+function jump() {
+  const from = player.b.position, r = new CANNON.RaycastResult();
+  world.raycastClosest(new CANNON.Vec3(from.x, from.y, from.z), new CANNON.Vec3(from.x, from.y - 0.5, from.z), { collisionFilterMask: G_STATIC | G_ITEM, skipBackfaces: true }, r);
+  if (r.hasHit && !(player.held && player.held.heavy)) player.b.velocity.y = 4.6;
+}
+function petDog() {
+  stat.petted++; SFX.bark(); bigText('GOOD BOY');
+  dog.state = 'happy'; dog.wait = 1.5; dog.b.velocity.set(0, 0, 0);
+  if (stat.petted === 1) meTextLine('petting the dog. this counts as a chore');
+  if (stat.petted === 1) setTimeout(() => game.on && momText('it does not'), 1600);
+  if (stat.petted === 5) momText('the dog has been pet. please do something else');
+}
+
+/* ================= zones ================= */
+const inBox = (p, x1, x2, y1, y2, z1, z2) => p.x > x1 && p.x < x2 && p.y > y1 && p.y < y2 && p.z > z1 && p.z < z2;
+const inSink = (it) => inBox(it.body.position, -6.55, -5.45, 0.85, 1.8, -9.95, -9.1);
+const onRack = (it) => inBox(it.body.position, -3.65, -2.35, 0.9, 1.4, -9.95, -9.1);
+function inWasher(it) { const p = it.body.position; return inBox(p, WASH.x + washer.offX - 0.3, WASH.x + washer.offX + 0.3, 0.2, 1.0, WASH.z + washer.offZ - 0.3, WASH.z + washer.offZ + 0.3); }
+const inBin = (it) => inBox(it.body.position, BIN.x - 0.45, BIN.x + 0.45, 0, 1.15, BIN.z - 0.45, BIN.z + 0.45);
+const resting = (it) => it.body.velocity.length() < 0.6;
+
+/* ================= breaking things ================= */
+const pending = [];   // things to do once the physics step is over (you can't remove bodies in the middle of one)
+function watchImpacts(it) {
+  it.body.addEventListener('collide', (e) => {
+    if (!game.on || it === player.held || !it.alive) return;
+    const v = Math.abs(e.contact.getImpactVelocityAlongNormal());
+    if (it.kind === 'dish') {
+      if (v > 4.2) pending.push(() => shatter(it));
+      else if (v > 1.4) SFX.clink();
+    } else if (it.kind === 'bag') {
+      if (v > 5.5 && !it.ripped) pending.push(() => ripBag(it));
+      else if (v > 2) SFX.thud();
+    } else if (it.kind === 'mower' && v > 2) SFX.thud();
+  });
+}
+function shatter(it) {
+  if (!it.alive) return;
+  it.alive = false; stat.broken++;
+  const p = it.body.position;
+  world.removeBody(it.body); scene.remove(it.mesh);
+  if (player.held === it) player.held = null;
+  SFX.smash(); bigText(stat.broken > 2 ? `${stat.broken} DISHES BROKEN` : 'CRASH!');
+  for (let i = 0; i < 6; i++) {
+    const s = 0.04 + Math.random() * 0.05;
+    const shard = addItem('shard', new THREE.Mesh(new THREE.TetrahedronGeometry(s), it.m.clone()), new CANNON.Box(new CANNON.Vec3(s * 0.6, s * 0.6, s * 0.6)), 0.03, p.x + rand(-0.1, 0.1), p.y + 0.05, p.z + rand(-0.1, 0.1), { name: 'broken piece' });
+    shard.body.velocity.set(rand(-2.5, 2.5), rand(0.5, 2.5), rand(-2.5, 2.5));
+  }
+  const lines = ['was that a plate', 'that was your grandmas plate', 'I HEARD THAT', 'how. HOW', 'we are switching to paper plates'];
+  momText(lines[Math.min(stat.broken - 1, lines.length - 1)]);
+}
+function ripBag(it) {
+  it.ripped = true; stat.ripped = true; SFX.rip(); bigText('THE BAG RIPPED');
+  const p = it.body.position;
+  for (let i = 0; i < 6; i++) makeGarbage(p.x + rand(-0.2, 0.2), p.y + 0.2, p.z + rand(-0.2, 0.2));
+  it.body.mass = 3; it.body.updateMassProperties(); it.heavy = false;
+  it.mesh.children[0].scale.set(1.1, 0.75, 1.1);
+  momText('why does the security camera show garbage everywhere');
+}
+
+/* ================= the washer ================= */
+function moveWasher(dx, dz) {
+  washer.offX = clamp(washer.offX + dx, -0.5, 0.35); washer.offZ = clamp(washer.offZ + dz, -0.1, 3.2);
+  washerGroup.position.set(WASH.x + washer.offX, 0, WASH.z + washer.offZ);
+  // the solid parts move with it
+  const base = [[0, 0.22 + 0.04, 0], [-0.32, 0.475, 0], [0.32, 0.475, 0], [0, 0.475, -0.32], [0, 0.475, 0.32]];
+  washerParts.forEach((p, i) => { p.body.position.set(WASH.x + washer.offX + base[i][0], base[i][1], WASH.z + washer.offZ + base[i][2]); p.body.aabbNeedsUpdate = true; });
+}
+function startWasher() {
+  if (washer.running > 0) { bigText('IT IS ALREADY WASHING'); return; }
+  const load = clothes.filter(c => c.alive && !c.washed && inWasher(c) && c !== player.held);
+  if (!load.length) { bigText('PUT CLOTHES IN IT FIRST'); SFX.beep(); return; }
+  washer.load = load; washer.running = 18;
+  for (const c of load) { c.alive = false; world.removeBody(c.body); c.mesh.visible = false; }
+  SFX.beep(); SFX.washer.set(true);
+  if (load.length < clothes.filter(c => !c.washed).length) momText(`you put ${load.length} things in the washer. the rest of your clothes are still on the floor`, 'halfload');
+  else momText('use the GENTLE setting', 'washStart');
+}
+function updateWasher(dt) {
+  if (washer.running <= 0) return;
+  washer.running -= dt;
+  // it shakes, and slowly walks across the floor (realistic)
+  washer.shake += dt;
+  washerGroup.rotation.z = Math.sin(washer.shake * 40) * 0.025;
+  washerGroup.rotation.x = Math.cos(washer.shake * 33) * 0.02;
+  moveWasher(Math.sin(washer.shake * 1.3) * dt * 0.05, dt * 0.06);
+  if (washer.running <= 9 && washer.running + dt > 9) momText('why does it sound like the washer is moving', 'walkwasher');
+  if (washer.running <= 0) {
+    washerGroup.rotation.set(0, Math.PI, 0);
+    SFX.washer.set(false); SFX.ding();
+    // clean clothes pop out on top, folded (you're welcome)
+    washer.load.forEach((c, i) => {
+      c.washed = true; c.alive = true; c.mesh.visible = true;
+      c.body.position.set(WASH.x + washer.offX + rand(-0.15, 0.15), 1.1 + i * 0.06, WASH.z + washer.offZ + rand(-0.15, 0.15));
+      c.body.velocity.set(0, 0, 0); world.addBody(c.body);
+      c.mesh.traverse(o => { if (o.isMesh) o.material.emissive?.setHex(0x111111); });
+    });
+    stat.washedCount = clothes.filter(c => c.washed).length;
+    bigText(stat.washedCount === clothes.length ? 'LAUNDRY DONE!' : 'LOAD DONE');
+    if (stat.washedCount === clothes.length) SFX.done();
+    washer.load = [];
+  }
+}
+
+/* ================= the mower ================= */
+function updateMower(dt) {
+  const m = mower; if (!m) return;
+  const p = m.body.position;
+  if (m === player.held) {
+    // push it in front of you, facing where you face
+    const fx = -Math.sin(player.yaw), fz = -Math.cos(player.yaw);
+    const tx = player.b.position.x + fx * 1.25, tz = player.b.position.z + fz * 1.25;
+    m.body.velocity.x = clamp((tx - p.x) * 7, -5, 5); m.body.velocity.z = clamp((tz - p.z) * 7, -5, 5);
+    m.body.quaternion.setFromEuler(0, player.yaw, 0); m.body.angularVelocity.set(0, 0, 0);
+    if (Math.hypot(tx - p.x, tz - p.z) > 2.6) { letGo(false); m.runaway = 0; bigText('THE MOWER GOT STUCK'); }
+  } else if (m.runaway > 0) {
+    m.runaway -= dt;
+    const q = m.body.quaternion, dir = new CANNON.Vec3(0, 0, -1), out = q.vmult(dir);
+    m.body.velocity.x = out.x * 1.4; m.body.velocity.z = out.z * 1.4; m.body.wakeUp();
+    const sp = Math.hypot(m.body.velocity.x, m.body.velocity.z);
+    m.stuck = sp < 0.3 ? m.stuck + dt : 0;
+    if (m.stuck > 1 || m.runaway <= 0) { m.runaway = 0; }
+    if (!game.momLines.has('runaway') && m.runaway < 13) momText('why is the mower driving by itself', 'runaway');
+  }
+  const running = m === player.held || m.runaway > 0;
+  if (!running) { m.body.velocity.x *= 0.85; m.body.velocity.z *= 0.85; }   // (no friction: it rolls to a stop instead)
+  if (!running && m.on) { m.on = false; SFX.engine.set(false); }
+  if (running) {
+    m.on = true;
+    // little shake while it runs
+    m.mesh.children[1].position.y = 0.2 + Math.sin(performance.now() / 25) * 0.008;
+    const near = Math.hypot(player.b.position.x - p.x, player.b.position.z - p.z);
+    SFX.engine.set(true, clamp(1.4 - near / 10, 0.15, 1));
+    // cut the grass under it
+    let changed = false;
+    for (const cell of lawnCells) {
+      if (cell.cut) continue;
+      if ((cell.x - p.x) ** 2 + (cell.z - p.z) ** 2 < 0.2) { cell.cut = true; setGrass(cell); changed = true; }
+    }
+    if (changed) { grassMesh.instanceMatrix.needsUpdate = true; grassMesh.instanceColor.needsUpdate = true; }
+    if (p.z > 16.6 && !stat.mowerStreet) { stat.mowerStreet = true; momText('WHY IS THE MOWER IN THE STREET'); bigText('THE MOWER IS IN THE STREET'); }
+  }
+}
+const lawnDone = () => lawnCells.filter(c => c.cut).length / lawnCells.length;
+
+/* ================= the dog's brain ================= */
+function updateDog(dt) {
+  const b = dog.b, p = b.position;
+  dog.stealT -= dt; dog.barkT -= dt;
+  const loose = clothes.filter(c => c.alive && !c.washed && c !== player.held && !inWasher(c) && c.body.position.y < 1.2);
+  if (dog.state === 'wander' && dog.stealT <= 0 && loose.length) {
+    dog.target = loose[(Math.random() * loose.length) | 0]; dog.state = 'steal';
+    dogGo(dog.target.body.position.x, dog.target.body.position.z);
+  }
+  if (dog.state === 'steal') {
+    const t = dog.target;
+    if (!t || !t.alive || t === player.held || t.washed || inWasher(t)) { dog.state = 'wander'; dog.stealT = 8; dog.path = []; }
+    else if (Math.hypot(t.body.position.x - p.x, t.body.position.z - p.z) < 0.55) {
+      dog.carrying = t; dog.state = 'carry'; dog.stealT = rand(30, 45); SFX.bark();
+      const spots = [[-6, -1], [3, -8], [7.5, -7], [6, 9], [-6, 6], [2, -2]];
+      const [x, z] = spots[(Math.random() * spots.length) | 0]; dogGo(x, z);
+      if (!game.momLines.has('sock')) momText(`the dog has your ${t.name}. why does the dog have your ${t.name}`, 'sock');
+    } else if (!dog.path.length) dogGo(t.body.position.x, t.body.position.z);
+  }
+  if (dog.carrying) {
+    const c = dog.carrying;
+    if (!c.alive || c === player.held) dog.carrying = null;
+    else { c.body.position.set(p.x - Math.sin(dog.yaw) * 0.5, 0.45, p.z - Math.cos(dog.yaw) * 0.5); c.body.velocity.set(0, 0, 0); c.body.quaternion.setFromEuler(0, dog.yaw + 1.2, 0); }
+    if (dog.state === 'carry' && !dog.path.length) { dog.carrying = null; dog.state = 'wander'; dog.wait = 2; }
+  }
+  if (dog.state === 'happy') { dog.wait -= dt; dog.g.position.y = Math.abs(Math.sin(performance.now() / 90)) * 0.08; if (dog.wait <= 0) { dog.state = 'wander'; dog.g.position.y = 0; } }
+  // walk the path
+  let speed = dog.state === 'carry' ? 3.2 : dog.state === 'steal' ? 2.6 : 1.4;
+  if (dog.state === 'wander' && !dog.path.length) {
+    dog.wait -= dt;
+    if (dog.wait <= 0) { const keys = Object.keys(NODES), [x, z] = NODES[keys[(Math.random() * keys.length) | 0]]; dogGo(x + rand(-1, 1), z + rand(-1, 1)); dog.wait = rand(2, 5); }
+  }
+  if (dog.path.length && dog.state !== 'happy') {
+    const [tx, tz] = dog.path[0], dx = tx - p.x, dz = tz - p.z, d = Math.hypot(dx, dz);
+    if (d < 0.35) dog.path.shift();
+    else { b.velocity.x = dx / d * speed; b.velocity.z = dz / d * speed; dog.yaw = Math.atan2(-dx, -dz); }
+    dog.stuckT = Math.hypot(b.velocity.x, b.velocity.z) < 0.2 ? (dog.stuckT || 0) + dt : 0;
+    if (dog.stuckT > 2) { dog.path.shift(); dog.stuckT = 0; }
+  } else { b.velocity.x *= 0.8; b.velocity.z *= 0.8; }
+  // the picture follows the body: legs wiggle when it walks, tail never stops
+  const moving = Math.hypot(b.velocity.x, b.velocity.z) > 0.3, t = performance.now() / 1000;
+  dog.g.position.x = p.x; dog.g.position.z = p.z;
+  const dYaw = dog.yaw - dog.g.rotation.y; dog.g.rotation.y += Math.atan2(Math.sin(dYaw), Math.cos(dYaw)) * Math.min(1, dt * 10);
+  dog.legs.forEach((l, i) => { l.rotation.x = moving ? Math.sin(t * 14 + (i % 2 ? 0 : Math.PI) + (i > 1 ? Math.PI : 0)) * 0.6 : 0; });
+  dog.tail.rotation.y = Math.sin(t * (dog.state === 'happy' ? 30 : 10)) * 0.6;
+  // barks at the mower, obviously
+  if (mower.on && dog.barkT <= 0 && Math.hypot(mower.body.position.x - p.x, mower.body.position.z - p.z) < 6) { SFX.bark(); dog.barkT = 2.5; }
+}
+
+/* ================= the chore list ================= */
+function chores() {
+  const cleanOnRack = dishes.filter(d => d.alive && d.dirt <= 0.02 && onRack(d) && d !== player.held && resting(d)).length;
+  const dishesLeft = dishes.filter(d => d.alive).length;
+  const trash = bag && bag.alive && inBin(bag) && bag !== player.held;
+  const garbage = items.filter(i => i.kind === 'garbage' && i.alive);
+  const garbageOut = garbage.filter(g => !inBin(g)).length;
+  const lawn = lawnDone();
+  return {
+    dishes: { n: cleanOnRack, of: dishesLeft, done: dishesLeft > 0 ? cleanOnRack >= dishesLeft : true },
+    trash: { done: !!trash && garbageOut === 0, bagIn: !!trash, garbageOut },
+    laundry: { n: stat.washedCount, of: clothes.length, done: stat.washedCount === clothes.length },
+    lawn: { p: lawn, done: lawn >= 0.95 },
+  };
+}
+function renderList(c) {
+  const row = (done, text) => `<div class="c ${done ? 'done' : ''}"><i>${done ? '✔' : '☐'}</i>${text}</div>`;
+  $('listBody').innerHTML =
+    row(c.dishes.done, `Do the dishes (${c.dishes.n}/${c.dishes.of} on rack)`) +
+    row(c.trash.done, c.trash.garbageOut ? `Take out the trash (${c.trash.garbageOut} garbage on the ground!)` : 'Take out the trash (curb bin)') +
+    row(c.laundry.done, `Do the laundry (${c.laundry.n}/${c.laundry.of} washed)`) +
+    row(c.lawn.done, `Mow the lawn (${Math.floor(c.lawn.p * 100)}%)`);
+}
+function money(c) {
+  let m = 0;
+  m += c.dishes.n * 1;
+  if (c.trash.bagIn) m += 4;
+  m += c.laundry.n * 0.5 + (c.laundry.done ? 1 : 0);
+  m += c.lawn.done ? 6 : Math.floor(c.lawn.p * 5);
+  m -= stat.broken * 2 + c.trash.garbageOut * 0.5 + (mowerInStreet() ? 3 : 0);
+  return m;
+}
+const mowerInStreet = () => mower && mower.body.position.z > 16.6;
+const fmt = (m) => (m < 0 ? '-$' : '$') + Math.abs(m).toFixed(m % 1 ? 2 : 0);
+
+/* ================= the end: Mom gets home ================= */
+function endGame(why) {
+  if (game.over) return;
+  game.over = true; game.on = false;
+  document.exitPointerLock?.();
+  SFX.engine.set(false); SFX.washer.set(false); SFX.water.set(false);
+  const c = chores(), allDone = c.dishes.done && c.trash.done && c.laundry.done && c.lawn.done;
+  let total = money(c);
+  const early = allDone && why === 'done' ? Math.round(3 + game.t / 30) : 0;
+  total += early;
+  const r = (cls, a, b) => `<div class="row ${cls}"><span>${a}</span><span>${b}</span></div>`;
+  let html = '<h3>ALLOWANCE REPORT</h3>';
+  html += r(c.dishes.n ? 'good' : '', `Dishes clean on the rack (${c.dishes.n})`, fmt(c.dishes.n));
+  html += r(c.trash.bagIn ? 'good' : '', 'Trash at the curb', c.trash.bagIn ? '$4' : '$0');
+  html += r(c.laundry.n ? 'good' : '', `Clothes washed (${c.laundry.n}/${c.laundry.of})`, fmt(c.laundry.n * 0.5 + (c.laundry.done ? 1 : 0)));
+  html += r(c.lawn.p > 0.05 ? 'good' : '', `Lawn mowed (${Math.floor(c.lawn.p * 100)}%)`, fmt(c.lawn.done ? 6 : Math.floor(c.lawn.p * 5)));
+  if (stat.broken) html += r('bad', `Dishes broken (${stat.broken})`, fmt(-stat.broken * 2));
+  if (c.trash.garbageOut) html += r('bad', `Garbage left on the ground (${c.trash.garbageOut})`, fmt(-c.trash.garbageOut * 0.5));
+  if (mowerInStreet()) html += r('bad', 'Mower left in the street', '-$3');
+  if (early) html += r('good', 'Done before Mom got home', fmt(early));
+  if (stat.toes) html += r('', `Toes stubbed`, stat.toes);
+  if (stat.petted) html += r('', `Times you pet the dog`, stat.petted);
+  html += `<div class="total"><span>TOTAL</span><span>${fmt(total)}</span></div>`;
+  let mom;
+  if (why === 'quit') mom = 'You gave up. Mom found you lying on the couch. That is not a chore.';
+  else if (allDone && !stat.broken && total >= 25) mom = 'Mom: who are you and what have you done with my child';
+  else if (allDone) mom = 'Mom: everything is done! ...why is the washer in the hallway though';
+  else if (total <= 0) mom = 'Mom: you OWE me money. go to your room';
+  else if (total < 8) mom = 'Mom: I left you ONE list. ONE.';
+  else mom = 'Mom: not bad. not good. but not bad';
+  html += `<div class="mom">${mom}</div>`;
+  $('repTitle').textContent = why === 'done' ? 'ALL DONE! MOM IS HOME' : why === 'quit' ? 'YOU GAVE UP' : 'MOM IS HOME';
+  $('repPaper').innerHTML = html;
+  $('report').classList.remove('hidden'); $('hud').classList.add('hidden');
+  if (allDone) SFX.done(); else SFX.buzz();
+}
+
+/* ================= start ================= */
+function start() {
+  SFX.wake();
+  setup();
+  for (const it of items) watchImpacts(it);
+  $('title').classList.add('hidden'); $('report').classList.add('hidden'); $('hud').classList.remove('hidden');
+  game.on = true; game.paused = false;
+  renderer.domElement.requestPointerLock?.();
+  setTimeout(() => momText('do ur chores. ALL of them. back at 6. love mom'), 900);
+  setTimeout(() => game.on && momText('and dont break anything', 'nobreak'), 4500);
+}
+$('startBtn').onclick = start;
+$('againBtn').onclick = start;
+if (matchMedia('(pointer:coarse)').matches && !matchMedia('(pointer:fine)').matches) $('touchNote').textContent = 'This one needs a keyboard and mouse. Realistically.';
+
+
+/* ================= the main loop ================= */
+let last = performance.now(), checkT = 0;
+const camPos = new THREE.Vector3();
+function frame(now) {
+  requestAnimationFrame(frame);
+  const dt = Math.min(0.05, (now - last) / 1000); last = now;
+  if (game.on && !game.paused) tick(dt);
+  else if (!game.on && !game.over) { // title screen: slowly look around the house
+    const t = now / 6000; camera.position.set(Math.sin(t) * 3 + 2, 1.7, Math.cos(t) * 2 - 3); camera.lookAt(-4, 0.9, -6);
+  }
+  renderer.render(scene, camera);
+}
+function tick(dt) {
+  game.t -= dt;
+  if (game.t <= 0) { game.t = 0; endGame('time'); return; }
+  // timed texts from Mom
+  const el = GAME_TIME - game.t;
+  if (el > 60) momText('how is it going. are the dishes done', 'm60');
+  if (el > 150) momText('I can see the security camera. why are you just standing there', 'm150');
+  if (game.t < 60) momText('leaving the store now. 1 minute', 'm1min');
+  if (game.t < 20) momText('pulling into the driveway', 'm20');
+
+  // walking
+  const b = player.b, sprint = keys.ShiftLeft || keys.ShiftRight;
+  let mx = 0, mz = 0;
+  if (keys.KeyW || keys.ArrowUp) mz -= 1; if (keys.KeyS || keys.ArrowDown) mz += 1;
+  if (keys.KeyA || keys.ArrowLeft) mx -= 1; if (keys.KeyD || keys.ArrowRight) mx += 1;
+  const len = Math.hypot(mx, mz) || 1;
+  let speed = sprint ? 5.6 : 3.3;
+  if (player.held?.heavy) speed *= 0.62;
+  if (player.held?.kind === 'mower') speed = Math.min(speed, 2.6);
+  if (player.limp > 0) { player.limp -= dt; speed *= 0.4; }
+  const sy = Math.sin(player.yaw), cy = Math.cos(player.yaw);
+  const vx = (mx * cy + mz * sy) / len * speed, vz = (-mx * sy + mz * cy) / len * speed;
+  const k = Math.min(1, dt * 12);
+  b.velocity.x += ((mx || mz ? vx : 0) - b.velocity.x) * k;
+  b.velocity.z += ((mx || mz ? vz : 0) - b.velocity.z) * k;
+  const moving = Math.hypot(b.velocity.x, b.velocity.z) > 0.5;
+  if (moving) { player.bobT += dt * (sprint ? 13 : 9); player.stepT -= dt; if (player.stepT <= 0) { SFX.step(); player.stepT = sprint ? 0.3 : 0.45; } }
+
+  // your head first (so what you're holding follows where you are now, not where you were last frame)
+  camera.position.set(b.position.x, b.position.y + 1.25, b.position.z);
+  camera.rotation.set(player.pitch, player.yaw, 0, 'YXZ'); camera.updateMatrixWorld();
+  // the thing you're holding floats in front of you (and pushes into stuff, so it can still smash)
+  const held = player.held;
+  if (held && held.kind !== 'mower') {
+    camera.getWorldDirection(fwd);
+    const dist = held.heavy ? 1.0 : 0.9;
+    const tx = camera.position.x + fwd.x * dist, ty = camera.position.y + fwd.y * dist - 0.25, tz = camera.position.z + fwd.z * dist;
+    const p = held.body.position, gain = held.heavy ? 6 : 14;
+    held.body.velocity.set(clamp((tx - p.x) * gain, -9, 9), clamp((ty - p.y) * gain, -9, 9), clamp((tz - p.z) * gain, -9, 9));
+    held.body.angularVelocity.scale(0.85, held.body.angularVelocity);
+    if (Math.hypot(tx - p.x, ty - p.y, tz - p.z) > 1.8) { letGo(false); bigText('YOU DROPPED IT'); }
+  }
+  // scrubbing at the sink
+  let scrubbing = false;
+  if (held && held.kind === 'dish' && inSink(held)) {
+    if (mouseDown && held.dirt > 0) {
+      scrubbing = true;
+      held.dirt = Math.max(0, held.dirt - dt * 0.55);
+      held.m.color.copy(DIRTY).lerp(CLEAN, 1 - held.dirt);
+      held.crumbs.visible = held.dirt > 0.35;
+      held.scrubSnd = (held.scrubSnd || 0) - dt; if (held.scrubSnd <= 0) { SFX.scrub(); held.scrubSnd = 0.13; }
+      if (held.dirt === 0) { SFX.ding(); bigText('SPARKLING'); stat.scrubbed++; if (stat.scrubbed === 1) momText('now put it on the RACK. not back on the table', 'rack'); }
+    }
+  }
+  SFX.water.set(scrubbing); waterStream.visible = scrubbing;
+
+  updateWasher(dt);
+  updateMower(dt);
+  updateDog(dt);
+  world.step(1 / 60, dt, 4);
+  while (pending.length) pending.shift()();
+
+  // the camera is your head
+  camera.position.set(b.position.x, b.position.y + 1.25 + (moving ? Math.sin(player.bobT) * 0.035 : 0), b.position.z);
+  camera.rotation.set(player.pitch, player.yaw, 0, 'YXZ');
+  for (const it of items) { if (!it.alive && it.kind !== 'cloth') continue; it.mesh.position.copy(it.body.position); it.mesh.quaternion.copy(it.body.quaternion); }
+  // anything that fell out of the world comes back
+  for (const it of items) if (it.alive && it.body.position.y < -3) { it.body.position.set(it.body.position.x, 1, it.body.position.z); it.body.velocity.set(0, 0, 0); }
+  tvScreen.material.color.setHSL((performance.now() / 4000) % 1, 0.5, 0.45);
+
+  // the HUD
+  bigTimer -= dt; if (bigTimer <= 0) $('big').style.opacity = 0;
+  const m = Math.floor(game.t / 60), s = Math.floor(game.t % 60);
+  $('clockT').textContent = `MOM HOME IN ${m}:${String(s).padStart(2, '0')}`;
+  $('clockT').style.color = game.t < 60 ? '#ff8a7a' : '#fff';
+  checkT -= dt;
+  if (checkT <= 0) {
+    checkT = 0.25;
+    const c = chores(); renderList(c); $('money').textContent = `ALLOWANCE ${fmt(money(c))}`;
+    for (const key of ['dishes', 'trash', 'laundry', 'lawn']) {
+      if (c[key].done && !game['done_' + key]) { game['done_' + key] = true; SFX.done(); bigText({ dishes: 'DISHES DONE!', trash: 'TRASH DONE!', laundry: 'LAUNDRY DONE!', lawn: 'LAWN DONE!' }[key]); }
+      if (!c[key].done) game['done_' + key] = false;
+    }
+    if (c.dishes.done && c.trash.done && c.laundry.done && c.lawn.done && !game.ending) { game.ending = true; const run = game.run; setTimeout(() => { if (game.run === run) endGame('done'); }, 1500); }
+  }
+  // what you're looking at
+  let prompt = '', meter = null;
+  if (held) {
+    if (held.kind === 'dish' && inSink(held)) { prompt = held.dirt > 0 ? 'HOLD CLICK to scrub' : 'Clean! [E] put it down (on the rack!)'; meter = 1 - held.dirt; }
+    else if (held.kind === 'mower') prompt = '[E] let go (it is still running...)';
+    else if (held.kind === 'dish') prompt = held.dirt > 0 ? 'Take it to the SINK  ·  [E] put down  ·  CLICK throw' : 'Put it on the drying RACK  ·  [E] put down';
+    else if (held.kind === 'cloth') prompt = held.washed ? 'Already clean  ·  [E] put down' : 'Toss it in the WASHER  ·  [E] put down  ·  CLICK throw';
+    else if (held.kind === 'bag') prompt = 'Take it to the CURB BIN  ·  [E] put down  ·  CLICK throw';
+    else prompt = '[E] put down  ·  CLICK throw';
+  } else {
+    const t = lookTarget();
+    if (t?.item) {
+      const it = t.item, n = it.name;
+      prompt = it.kind === 'dish' ? `[E] pick up ${it.dirt > 0 ? 'dirty' : 'clean'} ${n}` : it.kind === 'cloth' ? `[E] pick up ${it.washed ? 'clean' : 'dirty'} ${n}` : it.kind === 'mower' ? '[E] push the mower' : `[E] pick up ${n}${it.heavy ? ' (heavy)' : ''}`;
+    } else if (t?.dog) prompt = '[E] pet the dog';
+    else if (t?.washer) {
+      if (washer.running > 0) { prompt = `Washing... ${Math.ceil(washer.running)}s`; meter = 1 - washer.running / 18; }
+      else { const n = clothes.filter(c => c.alive && !c.washed && inWasher(c)).length; prompt = n ? `[E] start the washer (${n} thing${n > 1 ? 's' : ''} inside)` : 'Washer: put dirty clothes in the top'; }
+    }
+  }
+  $('prompt').textContent = prompt;
+  $('meter').classList.toggle('hidden', meter === null);
+  if (meter !== null) $('meterFill').style.width = `${Math.round(meter * 100)}%`;
+}
+requestAnimationFrame(frame);
+
+// for testing and curious people: window.__chores
+window.__chores = { setGrass, grassMesh, game, player, items, dishes: () => dishes, clothes: () => clothes, bag: () => bag, mower: () => mower, dog, washer, chores, interact, letGo, grab, startWasher, endGame, lawnCells, start, inSink, onRack, inWasher, inBin, stat, camera };
+</script>
+</body>
+</html>
