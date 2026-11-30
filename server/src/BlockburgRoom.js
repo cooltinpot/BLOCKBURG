@@ -1,12 +1,13 @@
 import { Room, matchMaker } from '@colyseus/core';
 import { BrickWorld } from './BrickWorld.js';
 import { loadGame } from './headless.js';
+import { makeGuard, is } from './guard.js';
 
 // Same letters as the game's room codes: no 0/O or 1/I, so codes are easy to read out loud.
 const CODE_CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 const PLACES = ['classic', 'baseplate', 'redblue', 'city'];
 // each running room's game uses about a fifth of a CPU core; past this many, new games wait for one to close
-const MAX_ROOMS = Number(process.env.MAX_ROOMS) || 4;
+export const MAX_ROOMS = Number(process.env.MAX_ROOMS) || 4;
 
 /* The lag watch. Once a second each room checks how its game and its brick physics are keeping up.
    A room that stays too slow (or keeps crashing) sends everyone out with the reason, then restarts
@@ -42,7 +43,8 @@ async function freeCode() {
      bricks  a player who just joined -> here:  send me every brick's position
      m       the game -> one player, or everyone (welcome, events, snapshots...)
      w       here -> everyone (and the game): where the bricks are now, bricks that fell off the world
-   Inside, the game talks to this room through `this.host` (see makeHostLink). */
+   Inside, the game talks to this room through `this.host` (see makeHostLink).
+   Every message type is listed in plain words in server/API.md. */
 export class BlockburgRoom extends Room {
   maxClients = 8;
 
@@ -54,9 +56,14 @@ export class BlockburgRoom extends Room {
     await this.setMetadata({ place: this.place, pub: this.pub });
     await this.boot();
 
-    this.onMessage('toHost', (client, m) => { if (!this.restarting) this.toHost({ from: client.sessionId, m }); });
+    // every message from a player goes through the door guard first (guard.js): right shape, not too big, not too fast.
+    // The game itself then checks what each message means (can they reach that brick, do they own the room...).
+    this.guard = makeGuard(this, 'BLOCKBURG');
+    // (1 MB: the room's owner bringing in a saved place sends it in pieces of 250 bricks)
+    this.onMessage('toHost', this.guard.wrap('toHost', (client, m) => { if (!this.restarting) this.toHost({ from: client.sessionId, m }); }, { check: is.typed, maxBytes: 1024 * 1024 }));
     // a player who just got the welcome: the game's copy of the bricks can be a moment behind, so here's where every brick really is
-    this.onMessage('bricks', (client) => client.send('w', { t: 'bs', p: this.bricks.all() }));
+    // (it sends the whole world back, so only a few times, not spammed)
+    this.onMessage('bricks', this.guard.wrap('bricks', (client) => client.send('w', { t: 'bs', p: this.bricks.all() }), { rate: 0.5, burst: 3 }));
 
     // physics 60 times a second, brick positions out to everyone 15 times a second
     this.setSimulationInterval((dt) => {
@@ -195,6 +202,7 @@ export class BlockburgRoom extends Room {
   }
 
   onLeave(client) {
+    this.guard?.forget(client);
     if (!this.restarting) this.toHost({ from: client.sessionId, m: { t: 'bye' } });
   }
 

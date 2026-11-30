@@ -2,16 +2,18 @@ import { fileURLToPath } from 'node:url';
 import express from 'express';
 import { defineServer, defineRoom, matchMaker } from '@colyseus/core';
 import { WebSocketTransport } from '@colyseus/ws-transport';
-import { BlockburgRoom } from './BlockburgRoom.js';
-import { MinecrapRoom } from './MinecrapRoom.js';
-import { GwaRoom } from './GwaRoom.js';
+import { BlockburgRoom, MAX_ROOMS as BLOCKBURG_ROOMS } from './BlockburgRoom.js';
+import { MinecrapRoom, MAX_ROOMS as MINECRAP_ROOMS, VERSION as MINECRAP_VERSION } from './MinecrapRoom.js';
+import { GwaRoom, MAX_ROOMS as GWA_ROOMS, VERSION as GWA_VERSION } from './GwaRoom.js';
+import { installApi } from './api.js';
 
 const PORT = Number(process.env.PORT) || 2567;
 const GAME_DIR = fileURLToPath(new URL('../../', import.meta.url));   // the folder with the game's .html files
 
 const server = defineServer({
-  // the welcome message carries the whole world, so allow big messages (the default is only 4 KB)
-  transport: new WebSocketTransport({ maxPayload: 8 * 1024 * 1024 }),
+  // the biggest thing a player ever sends is a piece of a saved place (up to 1 MB, see guard.js), so nothing bigger gets in.
+  // (this only limits what players send: the welcome the server sends out, with the whole world in it, can be any size)
+  transport: new WebSocketTransport({ maxPayload: 2 * 1024 * 1024 }),
   // Play Online matches on the game and on pub, so it never lands in a friend's private room
   rooms: {
     blockburg: defineRoom(BlockburgRoom).filterBy(['place', 'pub']),
@@ -22,14 +24,11 @@ const server = defineServer({
   },
   // also serve the game itself, so http://localhost:2567 is all anyone needs to open
   express: (app) => {
-    // how many people are in each game's public rooms (MINECRAP's as "minecrap", GRAND WALK AUTO's as "gwa"), for the Play Online buttons (the website on github.io asks too)
-    app.get('/api/online', async (req, res) => {
-      res.set('Access-Control-Allow-Origin', '*');
-      const n = {};
-      for (const r of await matchMaker.query({ name: 'blockburg' })) if (r.metadata?.pub) n[r.metadata.place] = (n[r.metadata.place] || 0) + r.clients;
-      for (const r of await matchMaker.query({ name: 'minecrap' })) if (r.metadata?.pub) n.minecrap = (n.minecrap || 0) + r.clients;
-      for (const r of await matchMaker.query({ name: 'gwa' })) if (r.metadata?.pub) n.gwa = (n.gwa || 0) + r.clients;
-      res.json(n);
+    // the web API (/api/v1/...: status, public rooms, who's online; and the old /api/online the Play Online buttons ask). See api.js and API.md.
+    installApi(app, {
+      query: (game) => matchMaker.query({ name: game }),
+      limits: { blockburg: BLOCKBURG_ROOMS, minecrap: MINECRAP_ROOMS, gwa: GWA_ROOMS },
+      versions: { minecrap: MINECRAP_VERSION, gwa: GWA_VERSION },
     });
     app.use((req, res, next) => (req.path.startsWith('/server') ? res.sendStatus(404) : next()));
     app.use(express.static(GAME_DIR, { index: 'index.html' }));

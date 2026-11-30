@@ -1,4 +1,5 @@
 import { Room, matchMaker } from '@colyseus/core';
+import { makeGuard, is } from './guard.js';
 
 /* MINECRAP: Max's blocky survival game (minecrap.html), on the same server as BLOCKBURG.
    Unlike a BLOCKBURG room, nothing heavy runs here: no headless game, no physics. The room keeps
@@ -11,13 +12,14 @@ import { Room, matchMaker } from '@colyseus/core';
      chat  { text }                                                  -> everyone as 'chat' { id, name, text }
      to    { to, m }   one other player (mob hits, PvP, loot)        -> them as 'm' { from, m }
      all   { m }       everyone else (mobs from the leader, effects) -> them as 'm' { from, m }
-   Same 4-letter codes as BLOCKBURG (and from the same pool, so they never clash). */
+   Same 4-letter codes as BLOCKBURG (and from the same pool, so they never clash).
+   Every message goes through the door guard first (guard.js), and they're all listed in server/API.md. */
 const CODE_CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
-const VERSION = 'mc-1';                 // minecrap.html's NET_VERSION: an old open tab gets asked to refresh
+export const VERSION = 'mc-1';                 // minecrap.html's NET_VERSION: an old open tab gets asked to refresh
 const W = 96, H = 48, D = 96, CELLS = W * H * D;
 const MAX_BLOCK = 14;                   // block ids 0 (air) to 14 (chest)
 const MAX_ITEM = 40;
-const MAX_ROOMS = Number(process.env.MAX_MINECRAP_ROOMS) || 20;   // each one is tiny, but let's not be silly
+export const MAX_ROOMS = Number(process.env.MAX_MINECRAP_ROOMS) || 20;   // each one is tiny, but let's not be silly
 
 async function freeCode() {
   for (let i = 0; i < 50; i++) {
@@ -56,33 +58,36 @@ export class MinecrapRoom extends Room {
     this.born = Date.now();      // the day/night clock starts when the room does
     await this.setMetadata({ game: 'minecrap', pub: this.pub, mode: this.mode });
 
-    this.onMessage('p', (client, s) => {
-      if (!Array.isArray(s) || s.length > 8) return;
+    const guard = this.guard = makeGuard(this, 'MINECRAP');
+    // (where I am: 8 numbers, about 10 times a second)
+    this.onMessage('p', guard.wrap('p', (client, s) => {
       this.looks.set(client.sessionId, s);
       this.broadcast('p', { id: client.sessionId, s }, { except: client });
-    });
-    this.onMessage('b', (client, m) => {
+    }, { check: is.numbers(8), maxBytes: 400 }));
+    this.onMessage('b', guard.wrap('b', (client, m) => {
       if (!m || !int(m.i, W * D, CELLS - 1) || !int(m.t, 0, MAX_BLOCK)) return;   // (the bottom layer is bedrock: nobody digs out of the world)
       this.edits.set(m.i, m.t);
       if (m.t !== 14) this.chests.delete(m.i);
       this.broadcast('b', { i: m.i, t: m.t }, { except: client });
-    });
-    this.onMessage('c', (client, m) => {
+    }, { check: is.object, maxBytes: 200 }));
+    this.onMessage('c', guard.wrap('c', (client, m) => {
       if (!m || !int(m.i, 0, CELLS - 1)) return;
       const items = cleanItems(m.items);
       this.chests.set(m.i, items);
       this.broadcast('c', { i: m.i, items }, { except: client });
-    });
-    this.onMessage('chat', (client, m) => {
+    }, { check: is.object, maxBytes: 4096 }));
+    // (chat: a couple of messages a second, so nobody can flood it)
+    this.onMessage('chat', guard.wrap('chat', (client, m) => {
       const text = String(m?.text || '').replace(/\s+/g, ' ').trim().slice(0, 140);
       if (text) this.broadcast('chat', { id: client.sessionId, name: this.names.get(client.sessionId), text });
-    });
-    this.onMessage('to', (client, m) => {
-      if (m && typeof m.to === 'string') this.clients.getById(m.to)?.send('m', { from: client.sessionId, m: m.m });
-    });
-    this.onMessage('all', (client, m) => {
-      if (m) this.broadcast('m', { from: client.sessionId, m: m.m }, { except: client });
-    });
+    }, { check: is.object, maxBytes: 1000, rate: 2, burst: 5 }));
+    this.onMessage('to', guard.wrap('to', (client, m) => {
+      if (typeof m.to === 'string') this.clients.getById(m.to)?.send('m', { from: client.sessionId, m: m.m });
+    }, { check: is.object, maxBytes: 16 * 1024 }));
+    // (the leader sends every mob about 10 times a second through here)
+    this.onMessage('all', guard.wrap('all', (client, m) => {
+      this.broadcast('m', { from: client.sessionId, m: m.m }, { except: client });
+    }, { check: is.object, maxBytes: 64 * 1024 }));
   }
 
   onJoin(client, options = {}) {
@@ -103,6 +108,7 @@ export class MinecrapRoom extends Room {
   }
 
   onLeave(client) {
+    this.guard?.forget(client);
     const name = this.names.get(client.sessionId);
     this.names.delete(client.sessionId);
     this.looks.delete(client.sessionId);
