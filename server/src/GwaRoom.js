@@ -1,4 +1,5 @@
 import { Room, matchMaker } from '@colyseus/core';
+import { makeGuard, is } from './guard.js';
 
 /* GRAND WALK AUTO: Max's offbrand GTA 6 (gwa.html), on the same server as BLOCKBURG and MINECRAP.
    Nothing heavy runs here. Every player's browser runs its own traffic, people and cops; the room only
@@ -10,10 +11,11 @@ import { Room, matchMaker } from '@colyseus/core';
      to    { to, m }   one other player (shot them, ran them over)   -> them as 'm' { from, m }
      all   { m }       everyone else (explosions, "X got wasted")    -> them as 'm' { from, m }
    Same 4-letter codes as BLOCKBURG and MINECRAP (and from the same pool, so they never clash).
-   The day/night clock starts when the room does, so everyone sees the same sunset. */
+   The day/night clock starts when the room does, so everyone sees the same sunset.
+   Every message goes through the door guard first (guard.js), and they're all listed in server/API.md. */
 const CODE_CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
-const VERSION = 'gwa-1';                // gwa.html's NET_VERSION: an old open tab gets asked to refresh
-const MAX_ROOMS = Number(process.env.MAX_GWA_ROOMS) || 20;
+export const VERSION = 'gwa-1';                // gwa.html's NET_VERSION: an old open tab gets asked to refresh
+export const MAX_ROOMS = Number(process.env.MAX_GWA_ROOMS) || 20;
 
 async function freeCode() {
   for (let i = 0; i < 50; i++) {
@@ -39,21 +41,23 @@ export class GwaRoom extends Room {
     this.born = Date.now();
     await this.setMetadata({ game: 'gwa', pub: this.pub });
 
-    this.onMessage('p', (client, s) => {
-      if (!okState(s)) return;
+    const guard = this.guard = makeGuard(this, 'GRAND WALK AUTO');
+    // (where I am: up to 12 numbers, about 10 times a second)
+    this.onMessage('p', guard.wrap('p', (client, s) => {
       this.looks.set(client.sessionId, s);
       this.broadcast('p', { id: client.sessionId, s }, { except: client });
-    });
-    this.onMessage('chat', (client, m) => {
+    }, { check: okState, maxBytes: 600 }));
+    // (chat: a couple of messages a second, so nobody can flood it)
+    this.onMessage('chat', guard.wrap('chat', (client, m) => {
       const text = String(m?.text || '').replace(/\s+/g, ' ').trim().slice(0, 140);
       if (text) this.broadcast('chat', { id: client.sessionId, name: this.names.get(client.sessionId), text });
-    });
-    this.onMessage('to', (client, m) => {
-      if (m && typeof m.to === 'string' && m.m && typeof m.m === 'object') this.clients.getById(m.to)?.send('m', { from: client.sessionId, m: m.m });
-    });
-    this.onMessage('all', (client, m) => {
-      if (m && m.m && typeof m.m === 'object') this.broadcast('m', { from: client.sessionId, m: m.m }, { except: client });
-    });
+    }, { check: is.object, maxBytes: 1000, rate: 2, burst: 5 }));
+    this.onMessage('to', guard.wrap('to', (client, m) => {
+      if (typeof m.to === 'string' && is.object(m.m)) this.clients.getById(m.to)?.send('m', { from: client.sessionId, m: m.m });
+    }, { check: is.object, maxBytes: 16 * 1024 }));
+    this.onMessage('all', guard.wrap('all', (client, m) => {
+      if (is.object(m.m)) this.broadcast('m', { from: client.sessionId, m: m.m }, { except: client });
+    }, { check: is.object, maxBytes: 16 * 1024 }));
   }
 
   onJoin(client, options = {}) {
@@ -72,6 +76,7 @@ export class GwaRoom extends Room {
   }
 
   onLeave(client) {
+    this.guard?.forget(client);
     const name = this.names.get(client.sessionId);
     this.names.delete(client.sessionId);
     this.looks.delete(client.sessionId);

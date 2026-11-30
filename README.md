@@ -13,3 +13,6 @@ If you are seeing this though, the game may still be loading, be patient!
   Dig trenches, build bunkers and capture the flags. Musket, SMG or Engineer, in 3D, 1st person or 2D. Make your own battlefield in the Map Maker!
 - **GRAND WALK AUTO (NEW!):** https://cooltinpot.github.io/BLOCKBURG/gwa.html
   An offbrand GTA 6. Steal cars, outrun the cops, do jobs for cash (pizza, taxi, street races, THE WALK) and cause chaos in Leonada. Play solo, in the public city, or make a room and send your friends the code!
+
+## For developers
+The multiplayer server's web API (`/api/v1/status`, `/api/v1/rooms`...) and every room message are explained in [server/API.md](server/API.md).
