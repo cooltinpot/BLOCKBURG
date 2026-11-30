@@ -1,0 +1,1007 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>QUARTER-LIFE</title>
+<meta name="description" content="QUARTER-LIFE: an offbrand Half-Life. You're Gordon Freedmen, on the worst first day at the Black Mess Research Facility. Works on computers and phones.">
+<link rel="icon" href="quarterlife-cover.jpg">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=VT323&display=swap" rel="stylesheet">
+<style>
+/* QUARTER-LIFE: a cooltinpot game. One file: page, HUD, touch controls and the game (three.js). */
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;overflow:hidden;background:#000;font:22px/1.25 'VT323',monospace;color:#ffb030;user-select:none;-webkit-user-select:none;touch-action:none;overscroll-behavior:none}
+canvas{display:block}
+.hidden{display:none!important}
+.screen{position:fixed;inset:0;z-index:30;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:20px}
+#title{background:radial-gradient(ellipse at 50% 40%,rgba(40,24,6,.55),rgba(0,0,0,.92))}
+.logo{display:flex;align-items:center;gap:18px;font:clamp(22px,6vw,56px)/1 'Press Start 2P',monospace;color:#ffb030;text-shadow:0 0 18px rgba(255,140,0,.45)}
+.quarter{width:1.5em;height:1.5em;border:.12em solid #ffb030;border-radius:50%;display:grid;place-items:center;font:.62em/1 'Press Start 2P',monospace;box-shadow:0 0 18px rgba(255,140,0,.45),inset 0 0 12px rgba(255,140,0,.3)}
+.tagline{color:#e9d6b0;margin:16px 0 28px;font-size:24px;max-width:640px}
+.menu{display:flex;flex-direction:column;gap:12px;align-items:center}
+.btn{font:15px/1 'Press Start 2P',monospace;color:#ffb030;background:rgba(40,24,6,.75);border:3px solid #ffb030;padding:16px 26px;cursor:pointer;min-width:250px;text-decoration:none;display:inline-block}
+.btn:hover,.btn:focus-visible{background:#ffb030;color:#140a00;outline:none}
+.small{font-size:20px;color:#bfa77a;margin-top:18px;max-width:660px}
+#hud{position:fixed;inset:0;pointer-events:none;z-index:10}
+.hudnum{position:absolute;bottom:18px;font:clamp(18px,3.2vw,30px)/1 'Press Start 2P',monospace;color:rgba(255,176,48,.88);text-shadow:0 0 8px rgba(255,140,0,.35);display:flex;align-items:center;gap:10px}
+.hudnum small{font:clamp(9px,1.3vw,12px) 'Press Start 2P',monospace;opacity:.85}
+#hp{left:22px}#suitN{left:clamp(170px,22vw,240px)}#ammo{right:22px}
+#cross{position:absolute;left:50%;top:50%;width:18px;height:18px;margin:-9px 0 0 -9px}
+#cross:before,#cross:after{content:'';position:absolute;background:rgba(255,176,48,.9)}
+#cross:before{left:8px;top:0;width:2px;height:18px}#cross:after{top:8px;left:0;height:2px;width:18px}
+#subs{position:absolute;left:50%;bottom:clamp(80px,14vh,120px);transform:translateX(-50%);width:min(760px,92vw);text-align:center;font-size:clamp(20px,3.2vw,28px);color:#fff;text-shadow:2px 2px 0 #000,0 0 6px #000}
+#subs b{color:#ffb030}
+#obj{position:absolute;left:18px;top:16px;font-size:clamp(18px,2.6vw,24px);color:#ffd890;text-shadow:2px 2px 0 #000;max-width:60vw}
+#obj b{font:clamp(9px,1.2vw,11px) 'Press Start 2P',monospace;color:#ffb030;display:block;margin-bottom:4px}
+#hint{position:absolute;left:50%;top:calc(50% + 30px);transform:translateX(-50%);color:#fff;text-shadow:2px 2px 0 #000;font-size:clamp(20px,3vw,26px);white-space:nowrap}
+#pain{position:fixed;inset:0;pointer-events:none;z-index:9;background:radial-gradient(ellipse at center,transparent 45%,rgba(180,0,0,.65));opacity:0;transition:opacity .35s}
+#fade{position:fixed;inset:0;pointer-events:none;z-index:25;background:#000;opacity:0}
+#skip{position:fixed;left:50%;top:14px;transform:translateX(-50%);z-index:26;pointer-events:auto;min-width:0;font-size:11px;padding:12px 16px}
+#dead,#endS,#pauseS{background:rgba(0,0,0,.78)}
+#dead h1,#endS h1,#pauseS h1{font:clamp(18px,4vw,32px)/1.3 'Press Start 2P',monospace;margin:0 0 14px}
+.stats{color:#e9d6b0;font-size:24px;margin:8px 0 18px;line-height:1.35}
+/* touch controls */
+#touch{position:fixed;inset:0;z-index:12;pointer-events:none}
+#joy{position:absolute;left:max(18px,env(safe-area-inset-left));bottom:max(18px,env(safe-area-inset-bottom));width:140px;height:140px;border-radius:50%;border:3px solid rgba(255,176,48,.55);background:rgba(40,24,6,.25);pointer-events:auto}
+#stick{position:absolute;left:45px;top:45px;width:50px;height:50px;border-radius:50%;background:rgba(255,176,48,.55)}
+.tb{position:absolute;pointer-events:auto;border-radius:50%;border:3px solid rgba(255,176,48,.7);background:rgba(40,24,6,.35);color:#ffb030;font:10px/1 'Press Start 2P',monospace;display:grid;place-items:center}
+.tb:active,.tb.on{background:rgba(255,176,48,.55);color:#140a00}
+#tFire{right:max(26px,env(safe-area-inset-right));bottom:max(30px,env(safe-area-inset-bottom));width:96px;height:96px;font-size:12px}
+#tJump{right:max(138px,calc(env(safe-area-inset-right) + 112px));bottom:30px;width:66px;height:66px}
+#tUse{right:max(30px,env(safe-area-inset-right));bottom:146px;width:66px;height:66px}
+#tSwap{right:118px;bottom:118px;width:58px;height:58px;font-size:9px}
+#tReload{right:186px;bottom:110px;width:54px;height:54px;font-size:9px}
+#tPause{right:max(14px,env(safe-area-inset-right));top:14px;width:48px;height:48px;border-radius:10px}
+#tPause.tb{top:14px}
+#touch .hud-shift{bottom:auto}
+body.touch #hp,body.touch #suitN{bottom:22px}
+body.touch #hp{left:180px}body.touch #suitN{left:320px}
+body.touch #ammo{bottom:auto;top:76px;right:18px}
+body.touch #subs{bottom:auto;top:clamp(84px,24vh,120px);font-size:20px;width:min(560px,70vw)}
+body.touch #obj{font-size:16px;max-width:44vw}
+</style>
+</head>
+<body>
+<div id="title" class="screen">
+  <div class="logo"><div class="quarter">¼</div>QUARTER-LIFE</div>
+  <div class="tagline">Black Mess Research Facility. Your first day. Your worst day.</div>
+  <div class="menu">
+    <button class="btn" id="newBtn">NEW GAME</button>
+    <a class="btn" href="games.html">MORE GAMES</a>
+  </div>
+  <div class="small" id="ctrlText">WASD move · MOUSE look · CLICK attack · E use · SPACE jump · SHIFT run · R reload · 1/2 weapons · ESC pause</div>
+</div>
+<div id="pauseS" class="screen hidden"><h1>PAUSED</h1><div class="menu"><button class="btn" id="resumeBtn">RESUME</button><button class="btn" id="quitBtn">QUIT TO TITLE</button></div></div>
+<div id="dead" class="screen hidden"><h1>YOU DIED</h1><div class="stats" id="deadText">Gordon Freedmen has been fired. Permanently.</div><div class="menu"><button class="btn" id="retryBtn">TRY AGAIN</button><button class="btn" id="titleBtn">QUIT TO TITLE</button></div></div>
+<div id="endS" class="screen hidden"><h1>CHAPTER 1 COMPLETE</h1><div class="stats" id="endText"></div><div class="menu"><button class="btn" id="againBtn">PLAY AGAIN</button><a class="btn" href="games.html">MORE GAMES</a></div></div>
+
+<div id="hud" class="hidden">
+  <div id="obj"></div>
+  <div id="cross"></div>
+  <div id="hint"></div>
+  <div id="subs"></div>
+  <div class="hudnum hidden" id="hp"><small>HEALTH</small><span id="hpN">100</span></div>
+  <div class="hudnum hidden" id="suitN"><small>SUIT</small><span id="suitV">0</span></div>
+  <div class="hudnum hidden" id="ammo"><span id="ammoV"></span></div>
+</div>
+<div id="pain"></div>
+<div id="fade"></div>
+<button class="btn hidden" id="skip">SKIP TRAM (ENTER) ▶</button>
+<div id="touch" class="hidden">
+  <div id="joy"><div id="stick"></div></div>
+  <div class="tb" id="tFire">FIRE</div>
+  <div class="tb" id="tJump">JUMP</div>
+  <div class="tb" id="tUse">USE</div>
+  <div class="tb" id="tSwap">SWAP</div>
+  <div class="tb" id="tReload">RLD</div>
+  <div class="tb" id="tPause">II</div>
+</div>
+
+<script type="module">
+import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
+const V3 = THREE.Vector3;
+const $ = (id) => document.getElementById(id);
+const rand = (a, b) => a + Math.random() * (b - a);
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const IS_TOUCH = matchMedia('(pointer:coarse)').matches || ('ontouchstart' in window && !matchMedia('(pointer:fine)').matches);
+if (IS_TOUCH) { document.body.classList.add('touch'); document.getElementById('skip').textContent = 'SKIP ▶'; $('ctrlText').textContent = 'Left stick: move · Drag right side: look · Buttons: fire, jump, use, swap, reload'; }
+
+/* ======================= SOUND (all made up on the spot) ======================= */
+const SFX = (() => {
+  let ac = null, out = null, nbuf = null;
+  const wake = () => { try { if (!ac) { ac = new (window.AudioContext || window.webkitAudioContext)(); out = ac.createGain(); out.gain.value = 0.55; out.connect(ac.destination); } if (ac.state === 'suspended') ac.resume(); } catch { } };
+  const ok = () => ac && ac.state === 'running';
+  const noiseBuf = () => { if (!nbuf) { nbuf = ac.createBuffer(1, ac.sampleRate, ac.sampleRate); const d = nbuf.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; } return nbuf; };
+  function tone(f, dur, type = 'sine', vol = 0.2, f2 = 0, delay = 0) {
+    if (!ok()) return; const t = ac.currentTime + delay, o = ac.createOscillator(), g = ac.createGain();
+    o.type = type; o.frequency.setValueAtTime(f, t); if (f2) o.frequency.exponentialRampToValueAtTime(f2, t + dur);
+    g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + 0.008); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    o.connect(g).connect(out); o.start(t); o.stop(t + dur + 0.05);
+  }
+  function noise(dur, vol = 0.2, freq = 1500, type = 'bandpass', q = 1, delay = 0) {
+    if (!ok()) return; const t = ac.currentTime + delay, s = ac.createBufferSource(), f = ac.createBiquadFilter(), g = ac.createGain();
+    s.buffer = noiseBuf(); s.loop = true; f.type = type; f.frequency.value = freq; f.Q.value = q;
+    g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    s.connect(f).connect(g).connect(out); s.start(t); s.stop(t + dur + 0.05);
+  }
+  function loop(make) { let n = null; return { set(on, v = 1) { if (!ok()) return; if (on && !n) n = make(); if (n) n.g.gain.setTargetAtTime(on ? n.vol * v : 0, ac.currentTime, 0.15); } }; }
+  const rumble = loop(() => { const s = ac.createBufferSource(), f = ac.createBiquadFilter(), g = ac.createGain(); s.buffer = noiseBuf(); s.loop = true; f.type = 'lowpass'; f.frequency.value = 160; g.gain.value = 0; s.connect(f).connect(g).connect(out); s.start(); return { g, vol: 0.35 }; });
+  const alarm = loop(() => { const o = ac.createOscillator(), g = ac.createGain(), l = ac.createOscillator(), lg = ac.createGain(); o.type = 'square'; o.frequency.value = 560; l.type = 'square'; l.frequency.value = 0.9; lg.gain.value = 140; l.connect(lg).connect(o.frequency); const f = ac.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = 1400; g.gain.value = 0; o.connect(f).connect(g).connect(out); o.start(); l.start(); return { g, vol: 0.05 }; });
+  const hum = loop(() => { const o = ac.createOscillator(), g = ac.createGain(); o.type = 'sawtooth'; o.frequency.value = 55; const f = ac.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = 300; g.gain.value = 0; o.connect(f).connect(g).connect(out); o.start(); return { g, vol: 0.08 }; });
+  return {
+    wake, rumble, alarm, hum,
+    step: () => noise(0.07, 0.06, 420, 'lowpass'),
+    land: () => noise(0.12, 0.12, 300, 'lowpass'),
+    whoosh: () => noise(0.18, 0.12, 900, 'bandpass', 0.7),
+    clang: () => { tone(900, 0.25, 'square', 0.06, 700); tone(1400, 0.2, 'sine', 0.08, 1100); noise(0.1, 0.1, 3000, 'highpass'); },
+    thwack: () => { noise(0.12, 0.25, 600, 'lowpass'); tone(140, 0.12, 'sine', 0.2, 80); },
+    shot: () => { noise(0.16, 0.45, 2500, 'bandpass', 0.6); tone(160, 0.12, 'square', 0.12, 60); },
+    empty: () => tone(1800, 0.04, 'square', 0.05),
+    reload: () => { tone(900, 0.05, 'square', 0.05); tone(600, 0.06, 'square', 0.05, 0, 0.5); tone(1200, 0.05, 'square', 0.06, 0, 1.05); },
+    crate: () => { noise(0.3, 0.3, 700, 'bandpass', 0.8); tone(120, 0.2, 'triangle', 0.15, 70); },
+    pickup: () => { tone(660, 0.08, 'square', 0.06); tone(990, 0.12, 'square', 0.06, 0, 0.08); },
+    heal: () => { tone(520, 0.15, 'sine', 0.1, 780); tone(780, 0.2, 'sine', 0.08, 1040, 0.12); },
+    hurt: () => { tone(220, 0.15, 'sawtooth', 0.12, 140); noise(0.1, 0.1, 500, 'lowpass'); },
+    clam: () => { tone(1300, 0.18, 'sawtooth', 0.05, 2200); tone(1900, 0.12, 'square', 0.03, 1200, 0.1); },
+    clamDie: () => { tone(900, 0.25, 'sawtooth', 0.06, 200); noise(0.15, 0.12, 900, 'bandpass'); },
+    groan: () => { tone(110, 0.6, 'sawtooth', 0.07, 80); tone(140, 0.5, 'triangle', 0.05, 100, 0.1); },
+    swipe: () => noise(0.15, 0.15, 1100, 'bandpass', 1),
+    boom: () => { noise(1.6, 0.6, 120, 'lowpass', 0.7); tone(60, 1.2, 'sine', 0.35, 30); },
+    zap: () => { tone(80, 0.7, 'sawtooth', 0.12, 400); noise(0.5, 0.12, 4000, 'highpass'); },
+    beep: () => tone(1250, 0.06, 'square', 0.05),
+    talk: (pitch = 1) => { for (let i = 0; i < 4; i++) tone(rand(180, 300) * pitch, 0.07, 'square', 0.025, 0, i * 0.08); },
+    suit: () => { [880, 660, 990].forEach((f, i) => tone(f, 0.09, 'sine', 0.06, 0, i * 0.1)); },
+    door: () => { noise(0.6, 0.12, 250, 'lowpass'); tone(90, 0.5, 'sawtooth', 0.04, 70); },
+    elevator: () => { tone(220, 0.25, 'sine', 0.1); tone(330, 0.35, 'sine', 0.1, 0, 0.25); },
+  };
+})();
+
+/* ======================= RENDERER ======================= */
+const renderer = new THREE.WebGLRenderer({ antialias: !IS_TOUCH });
+renderer.setPixelRatio(Math.min(devicePixelRatio, IS_TOUCH ? 1 : 1.5));
+renderer.setSize(innerWidth, innerHeight);
+document.body.prepend(renderer.domElement);
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x0b0b0d);
+scene.fog = new THREE.Fog(0x0b0b0d, 18, 60);
+const camera = new THREE.PerspectiveCamera(75, innerWidth / innerHeight, 0.03, 300);
+scene.add(camera);
+addEventListener('resize', () => { renderer.setSize(innerWidth, innerHeight); camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); });
+const hemi = new THREE.HemisphereLight(0xdfe6ff, 0x3a3226, 0.75); scene.add(hemi);
+
+/* ======================= TEXTURES (drawn in code) ======================= */
+function canvasTex(draw, size = 128) {
+  const c = document.createElement('canvas'); c.width = c.height = size; draw(c.getContext('2d'), size);
+  const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t;
+}
+const TEX = {
+  wall: canvasTex((g, s) => { g.fillStyle = '#b9bdb3'; g.fillRect(0, 0, s, s); g.fillStyle = '#a8ada2'; g.fillRect(0, s * 0.82, s, s * 0.18); g.strokeStyle = '#8e938a'; g.lineWidth = 3; g.strokeRect(1, 1, s - 2, s - 2); g.fillStyle = '#d18a1e'; g.fillRect(0, s * 0.8, s, 4); for (let i = 0; i < 160; i++) { g.fillStyle = `rgba(0,0,0,${Math.random() * 0.05})`; g.fillRect(Math.random() * s, Math.random() * s, 2, 2); } }),
+  floor: canvasTex((g, s) => { g.fillStyle = '#6d6a62'; g.fillRect(0, 0, s, s); g.fillStyle = '#7b786f'; g.fillRect(0, 0, s / 2, s / 2); g.fillRect(s / 2, s / 2, s / 2, s / 2); g.strokeStyle = '#4f4d47'; g.lineWidth = 2; g.strokeRect(0, 0, s / 2, s / 2); g.strokeRect(s / 2, s / 2, s / 2, s / 2); g.strokeRect(s / 2, 0, s / 2, s / 2); g.strokeRect(0, s / 2, s / 2, s / 2); }),
+  ceil: canvasTex((g, s) => { g.fillStyle = '#9a9c96'; g.fillRect(0, 0, s, s); g.strokeStyle = '#6f716c'; g.lineWidth = 4; g.strokeRect(0, 0, s, s); g.fillStyle = '#e8ecdf'; g.fillRect(s * 0.3, s * 0.42, s * 0.4, s * 0.16); }),
+  metal: canvasTex((g, s) => { g.fillStyle = '#5d6166'; g.fillRect(0, 0, s, s); for (let i = 0; i < 8; i++) { g.fillStyle = 'rgba(255,255,255,.05)'; g.fillRect(0, i * s / 8, s, 2); } g.fillStyle = '#44474b'; for (const [x, y] of [[8, 8], [s - 14, 8], [8, s - 14], [s - 14, s - 14]]) g.fillRect(x, y, 6, 6); }),
+  crate: canvasTex((g, s) => { g.fillStyle = '#8a6a3c'; g.fillRect(0, 0, s, s); g.strokeStyle = '#5a4222'; g.lineWidth = 10; g.strokeRect(5, 5, s - 10, s - 10); g.lineWidth = 8; g.beginPath(); g.moveTo(10, 10); g.lineTo(s - 10, s - 10); g.moveTo(s - 10, 10); g.lineTo(10, s - 10); g.stroke(); }),
+  hazard: canvasTex((g, s) => { g.fillStyle = '#e2b313'; g.fillRect(0, 0, s, s); g.fillStyle = '#1b1b1b'; for (let i = -s; i < s * 2; i += 32) { g.beginPath(); g.moveTo(i, 0); g.lineTo(i + 16, 0); g.lineTo(i + 16 - s, s); g.lineTo(i - s, s); g.fill(); } }),
+  tunnel: canvasTex((g, s) => { g.fillStyle = '#4c4a45'; g.fillRect(0, 0, s, s); g.strokeStyle = '#3a3834'; g.lineWidth = 4; for (let i = 0; i <= s; i += s / 4) { g.beginPath(); g.moveTo(i, 0); g.lineTo(i, s); g.stroke(); } }),
+  glass: canvasTex((g, s) => { g.fillStyle = '#2e4a58'; g.fillRect(0, 0, s, s); g.fillStyle = 'rgba(255,255,255,.12)'; g.fillRect(s * 0.1, 0, s * 0.08, s); g.fillRect(s * 0.25, 0, s * 0.03, s); }),
+};
+const mat = (o) => new THREE.MeshLambertMaterial(o);
+const MAT = {
+  wall: mat({ map: TEX.wall }), floor: mat({ map: TEX.floor }), ceil: mat({ map: TEX.ceil }), metal: mat({ map: TEX.metal }),
+  crate: mat({ map: TEX.crate }), hazard: mat({ map: TEX.hazard }), tunnel: mat({ map: TEX.tunnel }), glass: mat({ map: TEX.glass, transparent: true, opacity: 0.7 }),
+  dark: mat({ color: 0x1d1f22 }), desk: mat({ color: 0x6f5134 }), white: mat({ color: 0xe9e9e4 }), orange: mat({ color: 0xd87a1a }), red: mat({ color: 0xa32c22 }),
+  rubble: mat({ color: 0x6b675e }), green: mat({ color: 0x3e7d3a }), locker: mat({ color: 0x5b7792 }), yellowLine: mat({ color: 0xd8b21c }),
+};
+// stretch the texture to world size, so 1 tile = `s` meters on every face of every box
+function scaleUV(geo, w, h, d, s) {
+  const uv = geo.attributes.uv;
+  for (let f = 0; f < 6; f++) for (let k = 0; k < 4; k++) {
+    const i = f * 4 + k, [su, sv] = f < 2 ? [d, h] : f < 4 ? [w, d] : [w, h];
+    uv.setXY(i, uv.getX(i) * su / s, uv.getY(i) * sv / s);
+  }
+  uv.needsUpdate = true;
+}
+
+/* ======================= LEVEL: boxes you see and bump into ======================= */
+const colliders = [], levelMeshes = [];
+function box(x1, y1, z1, x2, y2, z2, m, o = {}) {
+  const w = x2 - x1, h = y2 - y1, d = z2 - z1;
+  const geo = new THREE.BoxGeometry(w, h, d);
+  if (m.map) scaleUV(geo, w, h, d, o.tex || 2);
+  const mesh = new THREE.Mesh(geo, m);
+  mesh.position.set((x1 + x2) / 2, (y1 + y2) / 2, (z1 + z2) / 2);
+  (o.parent || scene).add(mesh);
+  let col = null;
+  if (!o.ghost) { col = { min: new V3(x1, y1, z1), max: new V3(x2, y2, z2), on: true, mesh, tag: o.tag || '' }; colliders.push(col); mesh.userData.col = col; }
+  if (!o.noRay) levelMeshes.push(mesh);
+  return { mesh, col };
+}
+const WT = 0.2, DOOR_H = 2.6;
+// a wall along X at z (from x1 to x2), with doorway gaps [a, b]
+function wallX(z, x1, x2, h, gaps = [], m = MAT.wall) {
+  let s = x1;
+  for (const [a, b] of [...gaps].sort((p, q) => p[0] - q[0])) { if (a > s) box(s, 0, z - WT / 2, a, h, z + WT / 2, m); box(a, DOOR_H, z - WT / 2, b, h, z + WT / 2, m); s = b; }
+  if (s < x2) box(s, 0, z - WT / 2, x2, h, z + WT / 2, m);
+}
+function wallZ(x, z1, z2, h, gaps = [], m = MAT.wall) {
+  let s = z1;
+  for (const [a, b] of [...gaps].sort((p, q) => p[0] - q[0])) { if (a > s) box(x - WT / 2, 0, s, x + WT / 2, h, a, m); box(x - WT / 2, DOOR_H, a, x + WT / 2, h, b, m); s = b; }
+  if (s < z2) box(x - WT / 2, 0, s, x + WT / 2, h, z2, m);
+}
+function floorCeil(x1, z1, x2, z2, h, fm = MAT.floor, cm = MAT.ceil) { box(x1, -0.3, z1, x2, 0, z2, fm, { tex: 2 }); box(x1, h, z1, x2, h + 0.3, z2, cm, { tex: 2.5 }); }
+function light(x, y, z, color = 0xfff1d8, intensity = 1.1, dist = 16) { const l = new THREE.PointLight(color, intensity, dist, 1.6); l.position.set(x, y, z); scene.add(l); return l; }
+// a ceiling light panel you can see
+function panel(x, y, z) { const p = new THREE.Mesh(new THREE.BoxGeometry(1.2, 0.05, 0.4), new THREE.MeshBasicMaterial({ color: 0xf6f2e0 })); p.position.set(x, y - 0.03, z); scene.add(p); return p; }
+
+/* ---- the facility ----
+   north is -z. Lobby (start) -> hall -> TEST CHAMBER -> (after the disaster) a hole into the
+   wrecked offices -> security office (Glorp) -> north hall -> elevator (the end) */
+// lobby
+floorCeil(-6, 0, 6, 10, 3.4); wallX(10, -6, 6, 3.4); wallZ(6, 0, 10, 3.4); wallZ(-6, 0, 10, 3.4, [[3.8, 5.6]]);
+wallX(0, -6, 6, 3.4, [[-1.2, 1.2]]);
+box(1.5, 0, 3.2, 5, 1.05, 4.2, MAT.desk); box(1.5, 1.05, 3.1, 5, 1.12, 4.3, MAT.dark);   // security desk
+box(-5.6, 0, 8.5, -3.6, 0.5, 9.6, MAT.locker); box(-5.6, 0.5, 9.3, -3.6, 1.2, 9.6, MAT.locker);   // a bench
+const lobbyLight = light(0, 3.1, 5); panel(0, 3.4, 5); panel(-3, 3.4, 2); panel(3, 3.4, 8);
+// big BLACK MESS sign on the lobby wall
+{ const c = document.createElement('canvas'); c.width = 512; c.height = 128; const g = c.getContext('2d');
+  g.fillStyle = '#1a1a1a'; g.fillRect(0, 0, 512, 128); g.fillStyle = '#d8d2c0'; g.font = 'bold 54px Arial'; g.textAlign = 'center'; g.fillText('BLACK MESS', 256, 62); g.font = '22px Arial'; g.fillStyle = '#d18a1e'; g.fillText('RESEARCH FACILITY · "MOSTLY SAFE SINCE 1997"', 256, 102);
+  const s = new THREE.Mesh(new THREE.PlaneGeometry(4, 1), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(c) })); s.position.set(-2.5, 2.3, 9.88); s.rotation.y = Math.PI; scene.add(s); }
+// locker room
+floorCeil(-12, 2, -6, 8, 3.2); wallX(8, -12, -6, 3.2); wallX(2, -12, -6, 3.2); wallZ(-12, 2, 8, 3.2);
+for (let i = 0; i < 5; i++) box(-11.9, 0, 2.6 + i * 0.85, -11.3, 2.0, 3.35 + i * 0.85, MAT.locker);
+light(-9, 3, 5, 0xfff1d8, 0.9, 10); panel(-9, 3.2, 5);
+// hall to the test chamber
+floorCeil(-1.5, -20, 1.5, 0, 3.2); wallZ(-1.5, -20, 0, 3.2); wallZ(1.5, -20, 0, 3.2);
+light(0, 3, -10, 0xfff1d8, 1.0, 14); panel(0, 3.2, -6); panel(0, 3.2, -15);
+// the hall door (locked until you have your suit)
+const hallDoor = { ...box(-1.2, 0, -0.12, 1.2, 2.6, 0.12, MAT.metal, { tex: 1.3 }), open: false, t: 0, locked: true };
+// TEST CHAMBER: tall, round-ish, the beam in the middle
+floorCeil(-10, -40, 10, -20, 9, MAT.metal, MAT.ceil);
+wallX(-20, -10, 10, 9, [[-1.5, 1.5]]); wallX(-40, -10, 10, 9); wallZ(-10, -40, -20, 9);
+wallZ(10, -40, -20, 9, [[-30, -27.5]]);
+const breachPlug = box(9.85, 0, -30, 10.15, 2.6, -27.5, MAT.wall);   // (blows open in the disaster)
+box(-1.2, 0.0, -33.2, 1.2, 0.6, -30.8, MAT.hazard, { tex: 1 });     // the beam's base
+box(-1.2, 8.4, -33.2, 1.2, 9, -30.8, MAT.hazard, { tex: 1 });        // and its top
+box(-0.25, 0, -25, 0.25, 0.02, -31, MAT.yellowLine, { ghost: true }); // the cart's track
+const beamMat = new THREE.MeshBasicMaterial({ color: 0xffe066, transparent: true, opacity: 0.75 });
+const beam = new THREE.Mesh(new THREE.CylinderGeometry(0.35, 0.35, 7.8, 20, 1, true), beamMat); beam.position.set(0, 4.5, -32); scene.add(beam);
+const chamberLights = [light(-6, 7, -26, 0xfff1d8, 1.2, 22), light(6, 7, -34, 0xfff1d8, 1.2, 22), light(0, 4, -32, 0xffe066, 1.4, 12)];
+for (const [x, z] of [[-6, -26], [6, -34], [-6, -34], [6, -26]]) panel(x, 9, z);
+// the control desks and a window to nowhere
+box(-9.8, 0, -38.5, -6.5, 1.0, -36, MAT.desk); box(6.5, 0, -38.5, 9.8, 1.0, -36, MAT.desk);
+box(-6, 3.5, -39.88, 6, 6.5, -39.8, MAT.glass, { ghost: true, noRay: true });
+// wrecked OFFICES (east of the chamber)
+floorCeil(10, -36, 26, -20, 3.4); wallX(-20, 10, 26, 3.4); wallX(-36, 10, 26, 3.4, [[16, 19]]); wallZ(26, -36, -20, 3.4, [[-29, -27]]);
+const officeLights = [light(14, 3, -24, 0xffc890, 0.8, 12), light(22, 3, -32, 0xffc890, 0.8, 12)];
+panel(14, 3.4, -24); panel(22, 3.4, -32); panel(22, 3.4, -24);
+for (const [x1, z1, x2, z2] of [[13, -24, 13.15, -21], [13, -33, 17, -32.85], [19.5, -26, 23.5, -25.85], [21, -35.9, 21.15, -33]]) box(x1, 0, z1, x2, 1.5, z2, MAT.locker);
+box(14, 0, -30, 16, 0.8, -29, MAT.desk); box(20, 0, -23, 22.5, 0.8, -22, MAT.desk); box(23, 0, -30, 25, 0.8, -29, MAT.desk);
+// SECURITY office
+floorCeil(26, -30, 32, -24, 3.2); wallX(-24, 26, 32, 3.2); wallX(-30, 26, 32, 3.2); wallZ(32, -30, -24, 3.2);
+box(29, 0, -29.6, 31.6, 1.0, -28.4, MAT.desk); light(29, 2.9, -27, 0xfff1d8, 0.8, 9); panel(29, 3.2, -27);
+// NORTH HALL
+floorCeil(16, -62, 19, -36, 3.2); wallZ(16, -62, -36, 3.2); wallZ(19, -62, -36, 3.2);
+const hallLights = [light(17.5, 3, -48, 0xff9a6a, 0.95, 16)];
+panel(17.5, 3.2, -42); panel(17.5, 3.2, -52);
+box(16, 0, -47, 17.4, 0.6, -45.5, MAT.rubble); box(17.8, 0, -56, 19, 0.45, -54, MAT.rubble);
+// ELEVATOR room
+floorCeil(13, -70, 22, -62, 3.6); wallX(-62, 13, 22, 3.6, [[16, 19]]); wallX(-70, 13, 22, 3.6); wallZ(13, -70, -62, 3.6); wallZ(22, -70, -62, 3.6);
+box(15.5, 0, -69.9, 19.5, 3.0, -69.7, MAT.metal, { tex: 1.5 });    // the elevator doors
+const elevButton = new THREE.Mesh(new THREE.BoxGeometry(0.45, 0.55, 0.08), new THREE.MeshBasicMaterial({ color: 0x40ff60 })); elevButton.position.set(20.3, 1.3, -69.62); scene.add(elevButton);
+light(17.5, 3.3, -66, 0xfff1d8, 0.9, 12); panel(17.5, 3.6, -66);
+{ const c = document.createElement('canvas'); c.width = 256; c.height = 64; const g = c.getContext('2d'); g.fillStyle = '#123'; g.fillRect(0, 0, 256, 64); g.fillStyle = '#7fe08a'; g.font = 'bold 26px Arial'; g.textAlign = 'center'; g.fillText('SURFACE ACCESS ▲', 128, 42);
+  const s = new THREE.Mesh(new THREE.PlaneGeometry(2.4, 0.6), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(c) })); s.position.set(17.5, 3.2, -69.6); scene.add(s); }
+
+/* ---- the tram tunnel (far away: you only see it during the ride) ---- */
+const TRAM = { z: 200, x0: -110, x1: 0 };
+box(-120, -0.3, 195, 10, 0, 205, MAT.tunnel, { tex: 4 }); box(-120, 7, 195, 10, 7.3, 205, MAT.tunnel, { tex: 4 });
+for (const zz of [195, 205]) {
+  let s = -120;
+  for (const [a, b] of [[-95, -80], [-60, -45], [-25, -10]]) { box(s, 0, zz - 0.2, a, 7, zz + 0.2, MAT.tunnel, { tex: 4 }); s = b; }
+  box(s, 0, zz - 0.2, 10, 7, zz + 0.2, MAT.tunnel, { tex: 4 });
+}
+box(-120, 0, 199.6, 10, 0.12, 199.8, MAT.metal, { ghost: true }); box(-120, 0, 200.2, 10, 0.12, 200.4, MAT.metal, { ghost: true });
+for (let x = -115; x < 5; x += 10) { panel(x, 7, 200); }
+const tramLights = [];   // (removed after the ride: fewer lights = faster on phones)
+for (let x = -110; x <= 0; x += 36) tramLights.push(light(x, 6.2, 200, 0xffe0b0, 7, 30));
+// things to look at through the gaps: a giant tank, a robot arm, a rocket
+{ const tank = new THREE.Mesh(new THREE.CylinderGeometry(4, 4, 12, 24), new THREE.MeshLambertMaterial({ color: 0x3fbf6a, emissive: 0x0f4a22, transparent: true, opacity: 0.85 })); tank.position.set(-87, 6, 214); scene.add(tank);
+  const arm = new THREE.Group(); const a1 = new THREE.Mesh(new THREE.BoxGeometry(1, 8, 1), MAT.orange); a1.position.y = 4; arm.add(a1); const a2 = new THREE.Mesh(new THREE.BoxGeometry(6, 0.8, 0.8), MAT.orange); a2.position.set(2.6, 8, 0); arm.add(a2);
+  arm.position.set(-52, 0, 186); scene.add(arm); window.__tramArm = arm;
+  const rocket = new THREE.Mesh(new THREE.CylinderGeometry(1.4, 1.4, 16, 16), MAT.white); rocket.position.set(-17, 8, 214); scene.add(rocket);
+  const cone = new THREE.Mesh(new THREE.ConeGeometry(1.4, 4, 16), MAT.red); cone.position.set(-17, 18, 214); scene.add(cone);
+  for (const [x, z] of [[-87, 214], [-52, 186], [-17, 214]]) tramLights.push(light(x, 10, z, 0xbfd8ff, 9, 34)); }
+// the tram car itself (moves with you)
+const tramCar = new THREE.Group(); scene.add(tramCar);
+{ const m = MAT.metal;
+  const parts = [[-3, 0, -1.5, 3, 0.2, 1.5], [-3, 2.7, -1.5, 3, 2.9, 1.5], [-3, 0.2, -1.5, -2.8, 2.7, 1.5], [2.8, 0.2, -1.5, 3, 2.7, 1.5], [-3, 0.2, 1.4, 3, 1.0, 1.5], [-3, 0.2, -1.5, 3, 1.0, -1.4]];
+  for (const [x1, y1, z1, x2, y2, z2] of parts) box(x1, y1, z1, x2, y2, z2, m, { ghost: true, noRay: true, parent: tramCar });
+  for (const s of [-1, 1]) box(-2.8, 2.2, s * 1.45 - 0.05, 2.8, 2.7, s * 1.45 + 0.05, MAT.orange, { ghost: true, noRay: true, parent: tramCar });
+  const seat = new THREE.Mesh(new THREE.BoxGeometry(1.2, 0.5, 2.6), MAT.locker); seat.position.set(-2.1, 0.45, 0); tramCar.add(seat);
+}
+
+/* ======================= PEOPLE (blocky) ======================= */
+function person(kind) {
+  const g = new THREE.Group();
+  const skin = mat({ color: 0xe0b48c });
+  const coat = kind === 'guard' ? mat({ color: 0x4d6c96 }) : mat({ color: 0xf2f2ee });
+  const pants = kind === 'guard' ? mat({ color: 0x27354d }) : mat({ color: 0x55504a });
+  const add = (w, h, d, m, x, y, z) => { const b = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m); b.position.set(x, y, z); g.add(b); return b; };
+  const legL = add(0.22, 0.85, 0.24, pants, -0.13, 0.425, 0), legR = add(0.22, 0.85, 0.24, pants, 0.13, 0.425, 0);
+  const body = add(0.56, 0.7, 0.3, coat, 0, 1.2, 0);
+  const armL = add(0.18, 0.66, 0.2, coat, -0.38, 1.2, 0), armR = add(0.18, 0.66, 0.2, coat, 0.38, 1.2, 0);
+  const head = add(0.36, 0.38, 0.36, skin, 0, 1.76, 0);
+  if (kind === 'guard') { add(0.42, 0.14, 0.44, mat({ color: 0x2b3a52 }), 0, 1.98, 0); add(0.42, 0.04, 0.2, mat({ color: 0x2b3a52 }), 0, 1.92, -0.28); }
+  else { add(0.3, 0.06, 0.02, MAT.dark, 0, 1.8, -0.19); add(0.38, 0.1, 0.38, mat({ color: [0x6b4a2a, 0xbfbab0, 0x2b2b2b][(Math.random() * 3) | 0] }), 0, 1.98, 0); add(0.1, 0.05, 0.02, mat({ color: 0x3674cc }), 0.14, 1.36, -0.16); }
+  g.userData = { legL, legR, armL, armR, head, body };
+  return g;
+}
+const npcs = [];
+function addNpc(kind, name, x, z, yaw, lines) {
+  const g = person(kind); g.position.set(x, 0, z); g.rotation.y = yaw; scene.add(g);
+  const n = { kind, name, g, lines, said: 0, home: new V3(x, 0, z), yaw };
+  g.traverse(o => { if (o.isMesh) o.userData.npc = n; });
+  npcs.push(n); return n;
+}
+
+/* ======================= GAME STATE ======================= */
+const game = { phase: 'title', t: 0, events: [], checkpoint: null, stats: { kills: 0, shots: 0, hits: 0, crates: 0, startT: 0, deaths: 0 }, paused: false, flags: {} };
+const P = { pos: new V3(0, 0, 8), vel: new V3(), r: 0.3, h: 1.75, yaw: 0, pitch: 0, grounded: true, hp: 100, suit: 0, hasSuit: false,
+  weapons: { wrowbar: false, glorp: false }, cur: null, mag: 0, reserve: 0, swingT: 0, fireT: 0, reloadT: 0, bob: 0, stepT: 0, shake: 0, onTram: false, lastHurt: 0 };
+
+/* ======================= COLLISION (box world) ======================= */
+function overlaps(e, c) { const p = e.pos; return p.x + e.r > c.min.x && p.x - e.r < c.max.x && p.z + e.r > c.min.z && p.z - e.r < c.max.z && p.y + e.h > c.min.y + 0.001 && p.y < c.max.y - 0.001; }
+function moveEntity(e, dt, gravity = 22) {
+  const p = e.pos;
+  for (const ax of ['x', 'z']) {
+    const d = e.vel[ax] * dt; if (!d) continue;
+    p[ax] += d;
+    for (const c of colliders) {
+      if (!c.on || !overlaps(e, c)) continue;
+      const step = c.max.y - p.y;
+      if (e.grounded && step > 0 && step <= 0.42 && !blockedAbove(e, c.max.y)) { p.y = c.max.y; continue; }   // walk up small steps and rubble
+      if (d > 0) p[ax] = c.min[ax] - e.r - 0.001; else p[ax] = c.max[ax] + e.r + 0.001;
+      e.hitWall = true;
+    }
+  }
+  e.vel.y -= gravity * dt;
+  p.y += e.vel.y * dt;
+  const wasGrounded = e.grounded; e.grounded = false;
+  for (const c of colliders) {
+    if (!c.on || !overlaps(e, c)) continue;
+    if (e.vel.y <= 0) { p.y = c.max.y; if (!wasGrounded && e.vel.y < -6 && e === P) SFX.land(); e.vel.y = 0; e.grounded = true; }
+    else { p.y = c.min.y - e.h; e.vel.y = 0; }
+  }
+  if (p.y < -20) { p.y = 1; e.vel.y = 0; }
+}
+function blockedAbove(e, y) { const t = { pos: new V3(e.pos.x, y, e.pos.z), r: e.r, h: e.h }; return colliders.some(c => c.on && overlaps(t, c)); }
+
+/* ======================= HUD helpers ======================= */
+let subQ = [], subT = 0;
+function say(who, text, pitch = 1, dur) {
+  // (only one line waits its turn: if you're moving fast, old lines get skipped instead of piling up)
+  if (subQ.length >= 1) subQ = subQ.slice(-1);
+  if (subT > 1.2 && subQ.length) subT = 1.2;
+  subQ.push({ who, text, pitch, dur: dur || Math.max(2.2, text.length * 0.06) });
+}
+function objective(t) { $('obj').innerHTML = t ? `<b>OBJECTIVE</b>${t}` : ''; }
+function hint(t) { $('hint').textContent = t || ''; }
+function pain(a) { $('pain').style.transition = 'none'; $('pain').style.opacity = a; requestAnimationFrame(() => { $('pain').style.transition = 'opacity .5s'; $('pain').style.opacity = 0; }); }
+let fadeTarget = 0, fadeSpeed = 1, fadeColor = '#000';
+function fadeTo(a, secs = 1, color = '#000') { fadeTarget = a; fadeSpeed = 1 / Math.max(0.05, secs); $('fade').style.background = color; }
+function updateHud() {
+  $('hpN').textContent = Math.max(0, Math.ceil(P.hp)); $('suitV').textContent = Math.ceil(P.suit);
+  $('hp').style.color = P.hp < 25 ? 'rgba(255,70,40,.95)' : '';
+  if (P.cur === 'glorp') { $('ammo').classList.remove('hidden'); $('ammoV').innerHTML = `${P.mag}<small> / ${P.reserve}</small>`; }
+  else $('ammo').classList.add('hidden');
+}
+const wait = (s, fn) => game.events.push({ at: game.t + s, fn });
+
+/* ======================= INPUT ======================= */
+const keys = {}; let locked = false, fireHeld = false;
+const touch = { mx: 0, mz: 0, sprint: false, look: null, joy: null };
+addEventListener('keydown', (e) => {
+  if (e.repeat) return;
+  keys[e.code] = true;
+  if (!playing()) return;
+  if (e.code === 'KeyE') useKey();
+  if (e.code === 'Space') { e.preventDefault(); jump(); }
+  if (e.code === 'KeyR') reload();
+  if (e.code === 'Digit1') pickWeapon('wrowbar');
+  if (e.code === 'Digit2') pickWeapon('glorp');
+  if (e.code === 'KeyQ') swapWeapon();
+  if (e.code === 'Escape' || e.code === 'KeyP') pause(true);
+  if (game.phase === 'tram' && (e.code === 'Enter')) endTram();
+});
+addEventListener('keyup', (e) => { keys[e.code] = false; });
+addEventListener('wheel', (e) => { if (playing()) swapWeapon(); }, { passive: true });
+renderer.domElement.addEventListener('mousedown', (e) => {
+  SFX.wake();
+  if (!playing() || IS_TOUCH) return;
+  if (!locked) { renderer.domElement.requestPointerLock?.(); return; }
+  if (e.button === 0) { fireHeld = true; attack(); }
+});
+addEventListener('mouseup', () => { fireHeld = false; });
+addEventListener('mousemove', (e) => { if (!locked || !playing()) return; P.yaw -= e.movementX * 0.0023; P.pitch = clamp(P.pitch - e.movementY * 0.0023, -1.5, 1.5); });
+document.addEventListener('pointerlockchange', () => { locked = document.pointerLockElement === renderer.domElement; if (!locked && playing() && !game.testing && !IS_TOUCH) pause(true); });
+const playing = () => ['tram', 'lobby', 'chamber', 'disaster', 'escape'].includes(game.phase) && !game.paused && !P.dead;
+
+// touch: left stick moves, dragging the right side looks, buttons do the rest
+if (IS_TOUCH) {
+  const joy = $('joy'), stick = $('stick');
+  const joyMove = (t) => { const r = joy.getBoundingClientRect(), cx = r.left + r.width / 2, cy = r.top + r.height / 2; let dx = t.clientX - cx, dy = t.clientY - cy; const l = Math.hypot(dx, dy), max = 55; if (l > max) { dx *= max / l; dy *= max / l; } stick.style.transform = `translate(${dx}px,${dy}px)`; touch.mx = dx / max; touch.mz = dy / max; touch.sprint = l > max * 1.15; };
+  joy.addEventListener('touchstart', (e) => { e.preventDefault(); SFX.wake(); const t = e.changedTouches[0]; touch.joy = t.identifier; joyMove(t); }, { passive: false });
+  const endJoy = (e) => { for (const t of e.changedTouches) if (t.identifier === touch.joy) { touch.joy = null; touch.mx = touch.mz = 0; touch.sprint = false; stick.style.transform = ''; } };
+  addEventListener('touchmove', (e) => {
+    for (const t of e.changedTouches) {
+      if (t.identifier === touch.joy) joyMove(t);
+      else if (touch.look && t.identifier === touch.look.id) { P.yaw -= (t.clientX - touch.look.x) * 0.0055; P.pitch = clamp(P.pitch - (t.clientY - touch.look.y) * 0.0055, -1.5, 1.5); touch.look.x = t.clientX; touch.look.y = t.clientY; }
+    }
+  }, { passive: false });
+  addEventListener('touchend', (e) => { endJoy(e); for (const t of e.changedTouches) if (touch.look && t.identifier === touch.look.id) touch.look = null; });
+  addEventListener('touchcancel', (e) => { endJoy(e); touch.look = null; });
+  renderer.domElement.addEventListener('touchstart', (e) => { SFX.wake(); for (const t of e.changedTouches) if (t.clientX > innerWidth * 0.35 && !touch.look) touch.look = { id: t.identifier, x: t.clientX, y: t.clientY }; }, { passive: true });
+  const btn = (id, down, up) => { const b = $(id); b.addEventListener('touchstart', (e) => { e.preventDefault(); e.stopPropagation(); SFX.wake(); b.classList.add('on'); down(); }, { passive: false }); b.addEventListener('touchend', (e) => { e.preventDefault(); b.classList.remove('on'); up && up(); }, { passive: false }); };
+  btn('tFire', () => { fireHeld = true; if (playing()) attack(); }, () => { fireHeld = false; });
+  btn('tJump', () => playing() && jump()); btn('tUse', () => playing() && useKey()); btn('tSwap', () => playing() && swapWeapon());
+  btn('tReload', () => playing() && reload()); btn('tPause', () => playing() && pause(true));
+}
+function pause(on) {
+  if (on && !playing()) return;
+  game.paused = on; $('pauseS').classList.toggle('hidden', !on);
+  if (on) { document.exitPointerLock?.(); SFX.rumble.set(false); SFX.alarm.set(false); SFX.hum.set(false); }
+  else { if (!IS_TOUCH) renderer.domElement.requestPointerLock?.(); if (game.phase === 'tram') SFX.rumble.set(true); if (game.flags.alarm) SFX.alarm.set(true); }
+}
+$('resumeBtn').onclick = () => pause(false);
+$('quitBtn').onclick = () => { game.paused = false; $('pauseS').classList.add('hidden'); toTitle(); };
+
+/* ======================= WEAPONS (in your hands) ======================= */
+const view = new THREE.Group(); camera.add(view);
+const wrowbarModel = new THREE.Group();
+{ const m = mat({ color: 0xb8261c }); const shaft = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.05, 0.75), m); shaft.position.z = -0.3; wrowbarModel.add(shaft);
+  const hook = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.16, 0.05), m); hook.position.set(0, 0.06, -0.68); hook.rotation.x = 0.4; wrowbarModel.add(hook);
+  const tip = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.05, 0.12), m); tip.position.set(0, 0.13, -0.62); wrowbarModel.add(tip);
+  const hand = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.11, 0.16), mat({ color: 0xd8862a })); hand.position.z = 0.02; wrowbarModel.add(hand);
+  wrowbarModel.position.set(0.32, -0.3, -0.35); wrowbarModel.rotation.set(0.25, 0.15, 0); view.add(wrowbarModel); }
+const glorpModel = new THREE.Group();
+{ const m = mat({ color: 0x3a3d42 }); const slide = new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.08, 0.32), m); slide.position.z = -0.18; glorpModel.add(slide);
+  const grip = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.16, 0.08), mat({ color: 0x23252a })); grip.position.set(0, -0.1, -0.06); grip.rotation.x = -0.2; glorpModel.add(grip);
+  const hand = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.12, 0.14), mat({ color: 0xd8862a })); hand.position.set(0, -0.12, 0.02); glorpModel.add(hand);
+  const flash = new THREE.Mesh(new THREE.SphereGeometry(0.06, 8, 6), new THREE.MeshBasicMaterial({ color: 0xffd27a })); flash.position.z = -0.38; flash.visible = false; glorpModel.add(flash); glorpModel.userData.flash = flash;
+  glorpModel.position.set(0.25, -0.24, -0.38); view.add(glorpModel); }
+function showWeapon() { wrowbarModel.visible = P.cur === 'wrowbar'; glorpModel.visible = P.cur === 'glorp'; updateHud(); }
+function pickWeapon(w) { if (!P.weapons[w] || P.cur === w) return; P.cur = w; P.swingT = 0; P.reloadT = 0; SFX.beep(); showWeapon(); }
+function swapWeapon() { const have = ['wrowbar', 'glorp'].filter(w => P.weapons[w]); if (have.length < 2) return; pickWeapon(have[(have.indexOf(P.cur) + 1) % have.length]); }
+
+const ray = new THREE.Raycaster(); const fwd = new V3();
+let shootables = [];   // meshes that weapons can hit (enemies + crates), rebuilt when they change
+function rebuildShootables() { shootables = []; for (const e of enemies) if (e.alive) e.g.traverse(o => o.isMesh && shootables.push(o)); for (const c of crates) if (c.alive) shootables.push(c.mesh); }
+function aimHit(range) {
+  camera.getWorldDirection(fwd); ray.set(camera.getWorldPosition(new V3()), fwd); ray.far = range;
+  const hits = ray.intersectObjects([...shootables, ...levelMeshes], false);
+  return hits[0] || null;
+}
+function attack() {
+  if (P.cur === 'wrowbar') {
+    if (P.swingT > 0) return;
+    P.swingT = 0.42; SFX.whoosh();
+    setTimeout(() => {
+      if (!playing()) return;
+      const h = aimHit(2.0);
+      if (!h) return;
+      const ud = h.object.userData;
+      if (ud.enemy) { hurtEnemy(ud.enemy, 15, true); SFX.thwack(); }
+      else if (ud.crate) { hitCrate(ud.crate, 15); }
+      else SFX.clang();
+      P.shake = Math.max(P.shake, 0.06);
+    }, 110);
+  } else if (P.cur === 'glorp') {
+    if (P.fireT > 0 || P.reloadT > 0) return;
+    if (P.mag <= 0) { SFX.empty(); if (P.reserve > 0) reload(); P.fireT = 0.25; return; }
+    P.mag--; P.fireT = 0.2; game.stats.shots++; SFX.shot(); P.shake = 0.05; P.recoil = 1;
+    glorpModel.userData.flash.visible = true; setTimeout(() => glorpModel.userData.flash.visible = false, 45);
+    P.pitch = clamp(P.pitch + 0.012, -1.5, 1.5);
+    const h = aimHit(60);
+    if (h) {
+      const ud = h.object.userData;
+      if (ud.enemy) { hurtEnemy(ud.enemy, 10, false); game.stats.hits++; }
+      else if (ud.crate) hitCrate(ud.crate, 10);
+      else puff(h.point, 0x9a9488);
+    }
+    updateHud();
+  }
+}
+function reload() {
+  if (P.cur !== 'glorp' || P.reloadT > 0 || P.mag >= 17 || P.reserve <= 0) return;
+  P.reloadT = 1.3; SFX.reload();
+  wait(1.3, () => { const n = Math.min(17 - P.mag, P.reserve); P.mag += n; P.reserve -= n; updateHud(); });
+}
+function jump() { if (P.grounded && !P.onTram) { P.vel.y = 7.2; P.grounded = false; } }
+
+/* little bits that fly off things (no blood: goo and dust) */
+const bits = [];
+function puff(at, color, n = 5, speed = 2) {
+  for (let i = 0; i < n; i++) {
+    const m = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.05, 0.05), new THREE.MeshBasicMaterial({ color }));
+    m.position.copy(at); scene.add(m);
+    bits.push({ m, v: new V3(rand(-1, 1), rand(0.5, 1.5), rand(-1, 1)).multiplyScalar(speed), life: rand(0.4, 0.9) });
+  }
+}
+
+/* ======================= CRATES (smash them) ======================= */
+const crates = [];
+function addCrate(x, z, y = 0, size = 1.2, drop = null, tag = '') {
+  const b = box(x - size / 2, y, z - size / 2, x + size / 2, y + size, z + size / 2, MAT.crate, { tex: size });
+  const c = { mesh: b.mesh, col: b.col, hp: 20, alive: true, drop, tag, x, z, y, size };
+  b.mesh.userData.crate = c; crates.push(c);
+  const i = levelMeshes.indexOf(b.mesh); if (i >= 0) levelMeshes.splice(i, 1);   // (hit as a crate, not a wall)
+  return c;
+}
+function hitCrate(c, dmg) {
+  if (!c.alive) return;
+  c.hp -= dmg; SFX.thwack(); puff(c.mesh.position.clone().add(new V3(0, c.size * 0.3, 0)), 0x8a6a3c, 4, 1.5);
+  if (c.hp <= 0) {
+    c.alive = false; c.col.on = false; scene.remove(c.mesh); SFX.crate(); game.stats.crates++;
+    puff(c.mesh.position, 0x8a6a3c, 14, 3.5);
+    // anything stacked on top falls
+    for (const o of crates) if (o.alive && o.y > c.y && Math.abs(o.x - c.x) < 0.5 && Math.abs(o.z - c.z) < 0.5) dropCrate(o, c.y);
+    if (c.drop) addPickup(c.drop, c.x, c.z, c.y);
+    if (c.tag === 'block' && !crates.some(o => o.alive && o.tag === 'block')) { say('H.U.H.', 'Path clear. The suit is proud of you. Probably.', 1.2); objective('Find the security office (east) or head north to the elevator'); }
+    rebuildShootables();
+  }
+}
+function dropCrate(o, y) { const dy = o.y - y; o.y = y; o.col.min.y -= dy; o.col.max.y -= dy; o.mesh.position.y -= dy; }
+
+/* ======================= PICKUPS ======================= */
+const pickups = [];
+function addPickup(kind, x, z, y = 0) {
+  const g = new THREE.Group();
+  const add = (w, h, d, c, px = 0, py = 0, pz = 0) => { const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat({ color: c, emissive: c, emissiveIntensity: 0.15 })); m.position.set(px, py, pz); g.add(m); };
+  if (kind === 'medkit') { add(0.45, 0.25, 0.32, 0xeeeeee); add(0.26, 0.05, 0.08, 0xd02020, 0, 0.13); add(0.08, 0.05, 0.26, 0xd02020, 0, 0.13); }
+  else if (kind === 'battery') { add(0.2, 0.36, 0.2, 0x2f6fcf); add(0.1, 0.06, 0.1, 0xdddddd, 0, 0.21); }
+  else if (kind === 'ammo') { add(0.36, 0.2, 0.22, 0x5f6a3a); add(0.3, 0.04, 0.16, 0xd8b21c, 0, 0.12); }
+  else if (kind === 'wrowbar') { add(0.06, 0.06, 0.9, 0xb8261c); add(0.06, 0.18, 0.06, 0xb8261c, 0, 0.08, -0.44); }
+  g.position.set(x, y + 0.25, z); scene.add(g);
+  const p = { kind, g, x, z, y, taken: false }; pickups.push(p); return p;
+}
+function takePickup(p) {
+  if (p.kind === 'medkit') { if (P.hp >= 100) return; P.hp = Math.min(100, P.hp + 25); SFX.heal(); }
+  else if (p.kind === 'battery') { if (!P.hasSuit || P.suit >= 100) return; P.suit = Math.min(100, P.suit + 15); SFX.suit(); }
+  else if (p.kind === 'ammo') { if (P.reserve >= 102) return; P.reserve = Math.min(102, P.reserve + 17); SFX.pickup(); }
+  else if (p.kind === 'wrowbar') { P.weapons.wrowbar = true; P.cur = 'wrowbar'; SFX.pickup(); showWeapon();
+    say('H.U.H.', 'Wrowbar acquired. Recommended use: hitting things. Not recommended: also hitting things.', 1.2);
+    objective('Smash the crates blocking the north hall'); game.flags.gotWrowbar = true; }
+  p.taken = true; scene.remove(p.g); updateHud();
+}
+
+/* ======================= ENEMIES ======================= */
+const enemies = [];
+function faceclamModel() {
+  const g = new THREE.Group();
+  const shell = new THREE.Mesh(new THREE.SphereGeometry(0.28, 10, 6, 0, Math.PI * 2, 0, Math.PI / 2), mat({ color: 0xc9a77a }));
+  shell.scale.set(1, 0.6, 1.15); shell.position.y = 0.12; g.add(shell);
+  const lip = new THREE.Mesh(new THREE.CylinderGeometry(0.29, 0.29, 0.05, 12), mat({ color: 0x8a5a3a })); lip.scale.z = 1.15; lip.position.y = 0.12; g.add(lip);
+  const mouth = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.04, 0.05), mat({ color: 0xff6a6a })); mouth.position.set(0, 0.12, -0.3); g.add(mouth);
+  const legs = [];
+  for (let i = 0; i < 4; i++) { const l = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.16, 0.04), mat({ color: 0x8a5a3a })); l.position.set(i < 2 ? -0.2 : 0.2, 0.06, i % 2 ? 0.14 : -0.14); g.add(l); legs.push(l); }
+  g.userData.legs = legs; return g;
+}
+function clambieModel() {
+  const g = person('sci');
+  const clam = faceclamModel(); clam.position.set(0, 1.86, -0.08); clam.rotation.x = -1.1; clam.scale.setScalar(1.15); g.add(clam);
+  g.userData.armL.rotation.x = -1.3; g.userData.armR.rotation.x = -1.3; g.userData.armL.position.set(-0.38, 1.4, -0.25); g.userData.armR.position.set(0.38, 1.4, -0.25);
+  g.traverse(o => { if (o.isMesh && o.material.color && o.material.color.getHex() === 0xf2f2ee) { o.material = o.material.clone(); o.material.color.setHex(0xc9cdb6); } });
+  return g;
+}
+function addEnemy(kind, x, z, y = 0) {
+  const g = kind === 'clam' ? faceclamModel() : clambieModel();
+  g.position.set(x, y, z); scene.add(g);
+  const e = { kind, g, pos: new V3(x, y, z), vel: new V3(), r: kind === 'clam' ? 0.25 : 0.32, h: kind === 'clam' ? 0.3 : 1.8, hp: kind === 'clam' ? 15 : 60,
+    alive: true, awake: false, t: rand(0, 2), atkT: 0, leaping: false, hitThisLeap: false, grounded: true, yaw: rand(0, 6), groanT: rand(2, 6), dieT: 0 };
+  g.traverse(o => { if (o.isMesh) { o.userData.enemy = e; if (o.material) o.material = o.material.clone(); } });
+  enemies.push(e); return e;
+}
+const eyeOf = (e) => new V3(e.pos.x, e.pos.y + (e.kind === 'clam' ? 0.2 : 1.6), e.pos.z);
+function canSee(e) {
+  const from = eyeOf(e), to = new V3(P.pos.x, P.pos.y + 1.5, P.pos.z), dir = to.clone().sub(from), d = dir.length();
+  ray.set(from, dir.normalize()); ray.far = d;
+  return ray.intersectObjects(levelMeshes, false).length === 0;
+}
+function hurtEnemy(e, dmg, melee) {
+  if (!e.alive) return;
+  e.hp -= dmg; e.awake = true;
+  e.g.traverse(o => { if (o.isMesh && o.material.emissive) { o.material.emissive.setHex(0x661111); } });
+  setTimeout(() => e.g.traverse(o => { if (o.isMesh && o.material.emissive) o.material.emissive.setHex(0x000000); }), 90);
+  puff(eyeOf(e).add(new V3(0, -0.1, 0)), e.kind === 'clam' ? 0xb8d84a : 0xa8c84a, 5, 2);
+  if (melee) { const d = e.pos.clone().sub(P.pos).setY(0).normalize(); e.vel.x += d.x * (e.kind === 'clam' ? 5 : 1.5); e.vel.z += d.z * (e.kind === 'clam' ? 5 : 1.5); }
+  if (e.hp <= 0) {
+    e.alive = false; game.stats.kills++;
+    if (e.kind === 'clam') { SFX.clamDie(); e.g.scale.y = 0.25; }
+    else { SFX.groan(); e.dieT = 0.01; }
+    rebuildShootables();
+  }
+}
+function hurtPlayer(dmg) {
+  if (P.dead || game.god) return;
+  if (P.suit > 0) { const toSuit = Math.min(P.suit, dmg * 0.6); P.suit -= toSuit; dmg -= toSuit; }
+  P.hp -= dmg; P.lastHurt = game.t; SFX.hurt(); pain(Math.min(0.9, 0.3 + dmg / 30)); P.shake = Math.max(P.shake, 0.1);
+  if (P.hp < 30 && !game.flags.lowHp) { game.flags.lowHp = true; say('H.U.H.', 'Warning: health low. Have you tried not getting hit?', 1.2); }
+  updateHud();
+  if (P.hp <= 0) die();
+}
+function updateEnemies(dt) {
+  for (const e of enemies) {
+    const g = e.g;
+    if (!e.alive) {
+      if (e.kind === 'zomb' && e.dieT > 0 && e.dieT < 1) { e.dieT += dt * 2.2; g.rotation.x = -Math.min(1, e.dieT) * Math.PI / 2; g.position.y = e.pos.y + Math.min(1, e.dieT) * 0.15; }
+      continue;
+    }
+    const toP = new V3(P.pos.x - e.pos.x, 0, P.pos.z - e.pos.z), dist = toP.length();
+    e.t += dt;
+    if (!e.awake && dist < 16 && e.t > 0.4) { e.t = 0; if (canSee(e)) { e.awake = true; e.kind === 'clam' ? SFX.clam() : SFX.groan(); } }
+    let want = 0;
+    if (e.awake && !P.dead) {
+      const yawTo = Math.atan2(-toP.x, -toP.z);
+      if (e.kind === 'clam') {
+        if (e.leaping) {
+          if (!e.hitThisLeap && dist < 0.75 && Math.abs((P.pos.y + 0.8) - e.pos.y) < 1.4) { e.hitThisLeap = true; hurtPlayer(9); e.vel.x *= -0.3; e.vel.z *= -0.3; }
+          if (e.grounded && e.vel.y <= 0) { e.leaping = false; e.atkT = rand(1.0, 1.6); }
+        } else {
+          e.yaw = yawTo; e.atkT -= dt;
+          if (dist < 5.5 && e.atkT <= 0 && canSee(e)) { e.leaping = true; e.hitThisLeap = false; const s = Math.min(8.5, dist * 1.6 + 2); e.vel.set(toP.x / dist * s, 5.2, toP.z / dist * s); e.grounded = false; SFX.clam(); }
+          else want = dist > 1 ? 1.6 : 0;
+        }
+      } else {
+        e.yaw = yawTo; e.groanT -= dt; if (e.groanT <= 0) { SFX.groan(); e.groanT = rand(4, 8); }
+        e.cool = Math.max(0, (e.cool || 0) - dt);
+        if (e.atkT > 0) { e.atkT -= dt; if (e.atkT <= 0) { SFX.swipe(); e.cool = 0.9; if (dist < 2.0) hurtPlayer(14); } }
+        else if (dist < 1.5) { if (e.cool <= 0) { e.atkT = 0.6; g.userData.armR.rotation.x = -2.2; } }
+        else want = 1.35;
+      }
+    } else if (!e.awake) { e.yaw += Math.sin(e.t * 0.7) * dt * 0.5; }
+    if (!e.leaping) {
+      const fx = -Math.sin(e.yaw), fz = -Math.cos(e.yaw);
+      e.vel.x += (fx * want - e.vel.x) * Math.min(1, dt * 8); e.vel.z += (fz * want - e.vel.z) * Math.min(1, dt * 8);
+    }
+    moveEntity(e, dt);
+    // keep enemies apart from you (no walking inside you)
+    if (dist < e.r + P.r && dist > 0.01) { e.pos.x -= toP.x / dist * (e.r + P.r - dist); e.pos.z -= toP.z / dist * (e.r + P.r - dist); }
+    g.position.copy(e.pos); g.rotation.y = e.yaw;
+    const sp = Math.hypot(e.vel.x, e.vel.z);
+    if (e.kind === 'clam') g.userData.legs.forEach((l, i) => { l.rotation.x = Math.sin(game.t * 20 + i) * 0.6 * Math.min(1, sp); });
+    else { const sw = Math.sin(game.t * 5) * 0.5 * Math.min(1, sp); g.userData.legL.rotation.x = sw; g.userData.legR.rotation.x = -sw; if (e.atkT <= 0) { g.userData.armR.rotation.x += (-1.3 - g.userData.armR.rotation.x) * Math.min(1, dt * 6); } g.userData.body.rotation.z = Math.sin(game.t * 2) * 0.06; }
+  }
+}
+
+/* ======================= USE (E) ======================= */
+const usables = [];   // { mesh(es), text, use(), active() }
+function addUsable(objs, text, use, active = () => true, range = 2.3) { const u = { objs: [].concat(objs), text, use, active, range }; usables.push(u); return u; }
+function lookUsable() {
+  camera.getWorldDirection(fwd); ray.set(camera.getWorldPosition(new V3()), fwd); ray.far = 2.6;
+  const meshes = []; for (const u of usables) if (u.active()) for (const o of u.objs) o.traverse(m => m.isMesh && meshes.push(m));
+  for (const n of npcs) n.g.traverse(m => m.isMesh && meshes.push(m));
+  const hits = ray.intersectObjects([...meshes, ...levelMeshes], false);
+  const h = hits[0]; if (!h) return null;
+  if (h.object.userData.npc) return { npc: h.object.userData.npc };
+  for (const u of usables) if (u.active() && u.objs.some(o => { let f = false; o.traverse(m => { if (m === h.object) f = true; }); return f; }) && h.distance <= u.range) return { u };
+  return null;
+}
+function useKey() {
+  const t = lookUsable(); if (!t) return;
+  if (t.npc) { talk(t.npc); return; }
+  t.u.use();
+}
+function talk(n) {
+  if (game.phase === 'disaster') return;
+  const lines = typeof n.lines === 'function' ? n.lines() : n.lines;
+  if (!lines || !lines.length) return;
+  const line = lines[Math.min(n.said, lines.length - 1)]; n.said++;
+  say(n.name, line, n.kind === 'guard' ? 0.8 : 1.1); SFX.talk(n.kind === 'guard' ? 0.8 : 1.1);
+}
+
+/* ======================= THE STORY ======================= */
+let barry, sci1, sci2, otto, suitStand, cart, clearedTrigger = {};
+function buildStory() {
+  // people
+  barry = addNpc('guard', 'Barry', 3.2, 2.5, Math.PI, ['Morning, Mr. Freedmen! You are late. Again.', 'Suit first. Locker room is to your left. Rules are rules.', 'I would come with you but this chair is really comfy.', 'Go on, they are waiting in the test chamber!']);
+  sci1 = addNpc('sci', 'Dr. Kleener', -5, -24, -Math.PI * 0.75, ['Gordon! Finally. The beam is all warmed up.', 'Just push the sample cart into the beam. It is completely safe.', 'Probably.']);
+  sci2 = addNpc('sci', 'Dr. Magnusbun', 5, -24, Math.PI * 0.75, ['We have NEVER pushed it this hard before. Exciting!', 'If anything goes wrong, it was the other guy\'s idea.']);
+  otto = addNpc('guard', 'Otto', 30, -27, -Math.PI / 2, () => game.flags.gotGlorp ? ['Go! The elevator is at the end of the north hall!', 'I will hold down the fort. By hiding under the desk.'] : ['GORDON! You are alive! Here, take my Glorp. I am on my lunch break.']);
+  otto.g.visible = false;
+  // the suit, on a stand in the locker room
+  suitStand = new THREE.Group();
+  { const s = person('sci'); s.traverse(o => { if (o.isMesh) { o.material = mat({ color: 0xd8762a }); } }); s.userData.head.visible = false; suitStand.add(s); const b = new THREE.Mesh(new THREE.BoxGeometry(0.7, 0.08, 0.7), MAT.metal); suitStand.add(b); }
+  suitStand.position.set(-11.2, 0, 7.2); suitStand.rotation.y = -Math.PI / 2; scene.add(suitStand);
+  addUsable(suitStand, '[E] Put on the H.U.H. suit', () => {
+    P.hasSuit = true; scene.remove(suitStand); SFX.suit();
+    $('hp').classList.remove('hidden'); $('suitN').classList.remove('hidden'); updateHud();
+    say('H.U.H.', 'Welcome to the H.U.H. Hazard Unit Hoodie. It is mostly a hoodie.', 1.2);
+    wait(3.2, () => say('H.U.H.', 'Armor: zero. Hood: up. You look great.', 1.2));
+    hallDoor.locked = false; objective('Go to the test chamber (north, past Barry)');
+  }, () => !P.hasSuit);
+  addUsable(hallDoor.mesh, '[E] Open the door', () => {
+    if (hallDoor.locked) { say('Barry', 'Whoa whoa whoa. Suit first, Gordon!', 0.8); SFX.talk(0.8); return; }
+    if (!hallDoor.open) { hallDoor.open = true; SFX.door(); }
+  }, () => !hallDoor.open);
+  // the sample cart
+  cart = new THREE.Group();
+  { const base = new THREE.Mesh(new THREE.BoxGeometry(0.9, 0.5, 1.1), MAT.metal); base.position.y = 0.55; cart.add(base);
+    for (const [x, z] of [[-0.35, -0.45], [0.35, -0.45], [-0.35, 0.45], [0.35, 0.45]]) { const w = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.1, 0.06, 10), MAT.dark); w.rotation.z = Math.PI / 2; w.position.set(x, 0.12, z); cart.add(w); const l = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.3, 0.05), MAT.dark); l.position.set(x, 0.3, z); cart.add(l); }
+    const crystal = new THREE.Mesh(new THREE.OctahedronGeometry(0.22), new THREE.MeshBasicMaterial({ color: 0xc8ff6a })); crystal.position.y = 1.05; crystal.scale.y = 1.6; cart.add(crystal); cart.userData.crystal = crystal; }
+  cart.position.set(0, 0, -24.5); scene.add(cart);
+  addUsable(cart, '[E] Push the sample cart into the beam', () => { if (!game.flags.pushing) { game.flags.pushing = true; SFX.beep(); say('Dr. Kleener', 'Yes! Right into the beam! Nice and slow!', 1.1); SFX.talk(1.1); objective(''); } }, () => game.phase === 'chamber' && !game.flags.pushing, 2.5);
+  // elevator button (the end)
+  addUsable(elevButton, '[E] Call the elevator', () => endGame(), () => game.phase === 'escape', 2.3);
+  // pickups that are always there
+  addPickup('battery', -11, 2.8).keep = true;   // in the locker room
+}
+
+/* ---- phases ---- */
+function startTram() {
+  game.phase = 'tram'; P.onTram = true; game.tramT = 0;
+  $('hud').classList.remove('hidden'); $('skip').classList.remove('hidden'); objective('');
+  SFX.rumble.set(true);
+  const lines = [
+    [1.0, 'Good morning, and welcome to the Black Mess Transit System.'],
+    [5.5, 'Please keep your arms inside the tram. We are not liable for lost arms.'],
+    [10.5, 'The time is 8:47 AM. Mr. Freedmen, you are 47 minutes late.'],
+    [15.5, 'Reminder: today\'s experiment is totally safe. Our lawyers wanted us to say that.'],
+    [20.5, 'Now arriving: Sector Q. Have a mostly safe day.'],
+  ];
+  for (const [t, s] of lines) wait(t, () => { if (game.phase === 'tram') { say('Tram', s, 0.7, 4.2); SFX.talk(0.7); } });
+  wait(25.5, () => { if (game.phase === 'tram') endTram(); });
+}
+function endTram() {
+  if (game.phase !== 'tram') return;
+  game.phase = 'fading'; $('skip').classList.add('hidden');
+  fadeTo(1, 0.6);
+  setTimeout(() => {
+    SFX.rumble.set(false); P.onTram = false; subQ = []; subT = 0; $('subs').innerHTML = '';
+    for (const l of tramLights) scene.remove(l); tramLights.length = 0; scene.remove(tramCar);
+    P.pos.set(0, 0, 8.6); P.vel.set(0, 0, 0); P.yaw = 0; P.pitch = -0.05;
+    game.phase = 'lobby'; fadeTo(0, 0.8);
+    objective('Get your H.U.H. suit from the locker room (left)');
+    wait(1.2, () => { say('Barry', 'Morning, Mr. Freedmen! You are late. Again.', 0.8); SFX.talk(0.8); barry.said = 1; });
+  }, 650);
+}
+// the experiment: the cart rolls into the beam, then everything goes wrong
+function updateChamber(dt) {
+  if (game.phase === 'lobby' && P.pos.z < -19.5) {
+    game.phase = 'chamber';
+    say('Dr. Kleener', 'Gordon! Finally. The beam is all warmed up.', 1.1); SFX.talk(1.1); sci1.said = 1;
+    wait(3, () => { say('Dr. Magnusbun', 'Just push the sample cart into the beam. Everything will be totally fine.', 1.0); SFX.talk(1.0); });
+    objective('Push the sample cart into the beam');
+  }
+  if (game.flags.pushing && !game.flags.boom) {
+    cart.position.z = Math.max(-31.2, cart.position.z - dt * 1.1);
+    cart.userData.crystal.rotation.y += dt * 2;
+    if (cart.position.z <= -31.2) { game.flags.boom = true; disaster(); }
+  }
+}
+function disaster() {
+  game.phase = 'disaster'; game.flags.alarm = true;
+  SFX.zap(); SFX.hum.set(true);
+  beamMat.color.setHex(0xa8ff6a);
+  const lines = [
+    [0.8, 'Dr. Kleener', 'Uh. That reading is... not supposed to be that number.'],
+    [3.0, 'Dr. Magnusbun', 'Shut it down! SHUT IT DOWN!'],
+    [5.2, 'H.U.H.', 'Warning. Warning about... everything.'],
+  ];
+  for (const [t, w, s] of lines) wait(t, () => { say(w, s, w === 'H.U.H.' ? 1.2 : 1.05, 2.2); SFX.talk(1); });
+  wait(2, () => { SFX.alarm.set(true); });
+  // green orbs (portals) pop out of the beam and float around the room
+  game.orbs = [];
+  for (let i = 0; i < 7; i++) wait(1 + i * 0.7, () => {
+    const o = new THREE.Mesh(new THREE.SphereGeometry(rand(0.3, 0.6), 12, 8), new THREE.MeshBasicMaterial({ color: 0x9dff6a, transparent: true, opacity: 0.75 }));
+    o.position.set(0, rand(2, 6), -32); scene.add(o); game.orbs.push({ o, v: new V3(rand(-3, 3), rand(-1, 1), rand(-3, 3)) });
+  });
+  wait(7.2, () => { SFX.boom(); fadeTo(1, 1.8, '#e8ffd8'); });
+  wait(9.8, () => { wreck(); });
+}
+// after the disaster: the lab is wrecked, you have to get out
+function wreck() {
+  SFX.hum.set(false); beam.visible = false; chamberLights[2].intensity = 0; cart.visible = false;
+  for (const o of game.orbs || []) scene.remove(o.o); game.orbs = [];
+  for (const l of chamberLights.slice(0, 2)) l.color.setHex(0xff5a2a);
+  lobbyLight.color.setHex(0xff5a2a);
+  hemi.intensity = 0.42; hemi.color.setHex(0xffc8a0);
+  // the scientists are gone (they left without you. rude.)
+  sci1.g.visible = false; sci2.g.visible = false; sci1.lines = []; sci2.lines = [];
+  // the hall back to the lobby caved in, the east wall blew open
+  box(-1.5, 0, -19.6, 1.5, 3.2, -18.6, MAT.rubble); box(-1.4, 0, -21.2, 1.4, 1.3, -19.6, MAT.rubble);
+  breachPlug.col.on = false; scene.remove(breachPlug.mesh); levelMeshes.splice(levelMeshes.indexOf(breachPlug.mesh), 1);
+  // rubble and fallen stuff
+  for (const [x, z, w, h] of [[-6, -30, 1.6, 0.6], [4, -26, 1.2, 0.4], [7, -37, 2, 0.9], [-3, -37, 1.2, 0.45], [8.5, -31, 1, 0.35]]) box(x - w / 2, 0, z - w / 2, x + w / 2, h, z + w / 2, MAT.rubble);
+  // fires (stand in them and it hurts)
+  game.fires = [];
+  for (const [x, z] of [[-6.5, -28], [6, -38], [3.5, -22.5], [20, -33.5]]) {
+    const f = new THREE.Mesh(new THREE.ConeGeometry(0.45, 1.1, 8), new THREE.MeshBasicMaterial({ color: 0xff8a2a, transparent: true, opacity: 0.85 }));
+    f.position.set(x, 0.55, z); scene.add(f); const l = game.fires.length < 2 ? light(x, 1.2, z, 0xff7a2a, 0.9, 7) : null; game.fires.push({ f, l, x, z });
+  }
+  game.phase = 'escape'; game.stats.startT = game.t;
+  P.pos.set(2.5, 0, -28.5); P.vel.set(0, 0, 0); P.yaw = -Math.PI / 2; P.pitch = 0.05;
+  setupEscape();
+  saveCheckpoint();
+  fadeTo(0, 3.0, '#e8ffd8');
+  wait(1.5, () => say('H.U.H.', 'Vital signs detected. Mostly. Massive facility disaster detected. Definitely.', 1.2));
+  wait(5.5, () => say('H.U.H.', 'Recommendation: leave. The east wall has a new door now.', 1.2));
+  objective('Escape Black Mess. Go through the hole in the east wall');
+}
+// the enemies, crates and pickups of the escape (also what a retry resets)
+function setupEscape() {
+  for (const e of enemies) scene.remove(e.g); enemies.length = 0;
+  for (const c of crates) { if (c.alive) { scene.remove(c.mesh); c.col.on = false; } } crates.length = 0;
+  for (const p of pickups) if (!p.taken && !p.keep) { scene.remove(p.g); p.taken = true; }
+  // the wrowbar, right through the hole
+  if (!P.weapons.wrowbar) addPickup('wrowbar', 12.3, -28.3);
+  addPickup('medkit', 15, -29.5, 0.8); addPickup('battery', 24, -29.5, 0.8);
+  // crates blocking the north hall (break them)
+  addCrate(16.75, -36.6, 0, 1.4, null, 'block'); addCrate(18.25, -36.6, 0, 1.4, 'ammo', 'block'); addCrate(16.75, -36.6, 1.4, 1.4, null, 'block');
+  addCrate(24.6, -21.2, 0, 1.0, 'medkit'); addCrate(11, -35, 0, 1.0, 'battery');
+  addCrate(17.0, -50, 0, 1.0, 'ammo'); addCrate(18.3, -58, 0, 1.0, 'medkit');
+  // Faceclams and Clambies
+  addEnemy('clam', 15, -25); addEnemy('clam', 22, -27.5); addEnemy('zomb', 22.5, -33);
+  addEnemy('clam', 17.5, -44); addEnemy('zomb', 17.5, -49); addEnemy('clam', 16.8, -53); addEnemy('clam', 18.4, -55);
+  addEnemy('zomb', 15, -66); addEnemy('clam', 20, -65);
+  otto.g.visible = true; otto.said = 0;
+  addPickup('ammo', 30.5, -29, 1.0);
+  rebuildShootables();
+}
+function saveCheckpoint() { game.checkpoint = { pos: P.pos.clone(), yaw: P.yaw, hp: Math.max(P.hp, 60), suit: P.suit, weapons: { ...P.weapons }, cur: P.cur, mag: P.mag, reserve: P.reserve, gotGlorp: game.flags.gotGlorp }; }
+function loadCheckpoint() {
+  const c = game.checkpoint;
+  P.pos.copy(c.pos); P.vel.set(0, 0, 0); P.yaw = c.yaw; P.pitch = 0; P.hp = c.hp; P.suit = c.suit; P.weapons = { ...c.weapons }; P.cur = c.cur; P.mag = c.mag; P.reserve = c.reserve; P.dead = false;
+  game.flags.gotGlorp = c.gotGlorp; game.flags.lowHp = false;
+  setupEscape(); showWeapon(); updateHud();
+  objective(P.weapons.wrowbar ? 'Get to the elevator at the end of the north hall' : 'Escape Black Mess. Go through the hole in the east wall');
+}
+// the guard in the security office gives you his Glorp
+function updateOtto() {
+  if (!otto.g.visible || game.flags.gotGlorp) return;
+  if (otto.said > 0) {
+    game.flags.gotGlorp = true; P.weapons.glorp = true; P.mag = 17; P.reserve = Math.max(P.reserve, 34); P.cur = 'glorp'; showWeapon(); SFX.pickup();
+    wait(2.5, () => { say('Otto', 'Aim for the clam part. Trust me.', 0.8); SFX.talk(0.8); });
+    objective('Get to the elevator at the end of the north hall'); saveCheckpoint();
+  } else if (P.pos.distanceTo(otto.g.position) < 3.2) { talk(otto); }
+}
+function updateTriggers() {
+  if (game.phase !== 'escape') return;
+  if (!clearedTrigger.offices && P.pos.x > 10.5) { clearedTrigger.offices = true; if (!P.weapons.wrowbar) say('H.U.H.', 'Tip: that red thing on the floor would make a great weapon.', 1.2); }
+  if (!clearedTrigger.hall && P.pos.z < -38) { clearedTrigger.hall = true; saveCheckpoint(); say('H.U.H.', 'Checkpoint saved. You are welcome.', 1.2); }
+  if (!clearedTrigger.elev && P.pos.z < -61) { clearedTrigger.elev = true; objective('Press the elevator button'); }
+  for (const f of game.fires || []) { if (Math.hypot(P.pos.x - f.x, P.pos.z - f.z) < 0.7 && P.pos.y < 0.8) { if (!P.fireT2 || game.t - P.fireT2 > 0.5) { P.fireT2 = game.t; hurtPlayer(6); } } }
+}
+
+/* ---- dying and finishing ---- */
+function die() {
+  P.dead = true; game.stats.deaths++; document.exitPointerLock?.(); SFX.alarm.set(false);
+  const lines = ['Gordon Freedmen has been fired. Permanently.', 'The H.U.H. suit says: told you.', 'Black Mess thanks you for your service. Sort of.', 'You have been clammed.'];
+  $('deadText').textContent = lines[(Math.random() * lines.length) | 0];
+  setTimeout(() => $('dead').classList.remove('hidden'), 700);
+}
+$('retryBtn').onclick = () => { $('dead').classList.add('hidden'); if (game.checkpoint) { loadCheckpoint(); if (game.flags.alarm) SFX.alarm.set(true); if (!IS_TOUCH) renderer.domElement.requestPointerLock?.(); } else newGame(); };
+$('titleBtn').onclick = () => { $('dead').classList.add('hidden'); toTitle(); };
+function endGame() {
+  game.phase = 'ending'; SFX.elevator(); SFX.alarm.set(false); document.exitPointerLock?.();
+  fadeTo(1, 1.5);
+  setTimeout(() => {
+    const s = game.stats, secs = Math.round(game.t - s.startT), acc = s.shots ? Math.round(s.hits / s.shots * 100) : 0;
+    $('endText').innerHTML = `<b style="color:#ffb030">ANOMALOUS OOPSIES</b><br>Escape time: ${Math.floor(secs / 60)}:${String(secs % 60).padStart(2, '0')}<br>Faceclams & Clambies stopped: ${s.kills}<br>Crates smashed: ${s.crates}<br>Glorp accuracy: ${acc}%<br>Times fired (died): ${s.deaths}<br><br>
+      As the elevator rises, a Guy in a Suit watches you through a window.<br>He fixes his tie. He mouths something. It looks like "nice hoodie".<br><br><b style="color:#ffb030">QUARTER-LIFE 1 · CHAPTER 2: COMING WHENEVER</b>`;
+    $('endS').classList.remove('hidden'); $('hud').classList.add('hidden'); $('touch').classList.add('hidden');
+  }, 1600);
+}
+$('againBtn').onclick = () => { $('endS').classList.add('hidden'); newGame(); };
+
+/* ======================= START / RESET ======================= */
+function toTitle() {
+  game.phase = 'title'; $('hud').classList.add('hidden'); $('touch').classList.add('hidden'); $('title').classList.remove('hidden'); $('skip').classList.add('hidden');
+  SFX.rumble.set(false); SFX.alarm.set(false); SFX.hum.set(false);
+}
+let built = false;
+function newGame() {
+  if (built) { location.hash = 'play'; location.reload(); return; }   // (the level changes a lot in the disaster: a fresh page is the clean way back)
+  built = true; buildStory();
+  Object.assign(P, { hp: 100, suit: 0, hasSuit: false, weapons: { wrowbar: false, glorp: false }, cur: null, mag: 0, reserve: 0, dead: false });
+  $('title').classList.add('hidden'); $('fade').style.opacity = 0;
+  if (IS_TOUCH) $('touch').classList.remove('hidden');
+  showWeapon(); updateHud();
+  startTram();
+  if (!IS_TOUCH) renderer.domElement.requestPointerLock?.();
+}
+$('newBtn').onclick = () => { SFX.wake(); newGame(); };
+$('skip').onclick = () => endTram();
+if (location.hash === '#play') { history.replaceState(null, '', location.pathname); setTimeout(() => { $('newBtn').click(); }, 50); }
+
+/* ======================= MAIN LOOP ======================= */
+let last = performance.now(), fadeA = 0, hintT = 0;
+function frame(now) {
+  requestAnimationFrame(frame);
+  const dt = Math.min(0.05, (now - last) / 1000); last = now;
+  if (!game.paused) tick(dt, now);
+  // fades
+  fadeA += Math.sign(fadeTarget - fadeA) * Math.min(Math.abs(fadeTarget - fadeA), dt * fadeSpeed);
+  $('fade').style.opacity = fadeA;
+  renderer.render(scene, camera);
+}
+function tick(dt, now) {
+  game.t += dt;
+  // timed events
+  for (let i = game.events.length - 1; i >= 0; i--) if (game.events[i].at <= game.t) { const ev = game.events.splice(i, 1)[0]; ev.fn(); }
+  // subtitles
+  subT -= dt; if (subT <= 0) { if (subQ.length) { const s = subQ.shift(); $('subs').innerHTML = `<b>${s.who}:</b> ${s.text}`; subT = s.dur; } else $('subs').innerHTML = ''; }
+
+  if (game.phase === 'title') { const t = now / 9000; camera.position.set(Math.sin(t) * 5, 2.2, -30 + Math.cos(t) * 5); camera.lookAt(0, 3, -32); beam.rotation.y += dt; return; }
+  if (game.phase === 'tram') {
+    game.tramT += dt;
+    const k = Math.min(1, game.tramT / 25), x = TRAM.x0 + (TRAM.x1 - TRAM.x0) * (k < 0.9 ? k / 0.9 * 0.95 : 0.95 + (k - 0.9) * 0.5);
+    tramCar.position.set(x, 0.15, TRAM.z);
+    camera.position.set(x - 1.6, 1.55 + Math.sin(game.t * 9) * 0.01, TRAM.z + 0.3);
+    camera.rotation.set(P.pitch, P.yaw - 2.5, 0, 'YXZ');   // (starts looking out the window at the big stuff)
+    if (window.__tramArm) window.__tramArm.rotation.y = Math.sin(game.t * 0.5) * 0.8;
+    return;
+  }
+  if (!['lobby', 'chamber', 'disaster', 'escape'].includes(game.phase)) return;
+
+  // moving
+  let mx = 0, mz = 0;
+  if (keys.KeyW || keys.ArrowUp) mz -= 1; if (keys.KeyS || keys.ArrowDown) mz += 1;
+  if (keys.KeyA || keys.ArrowLeft) mx -= 1; if (keys.KeyD || keys.ArrowRight) mx += 1;
+  mx += touch.mx; mz += touch.mz;
+  const len = Math.hypot(mx, mz); if (len > 1) { mx /= len; mz /= len; }
+  const sprint = keys.ShiftLeft || keys.ShiftRight || touch.sprint;
+  const speed = P.dead ? 0 : sprint ? 6.4 : 4.3;
+  const sy = Math.sin(P.yaw), cy = Math.cos(P.yaw);
+  const tvx = (mx * cy + mz * sy) * speed, tvz = (-mx * sy + mz * cy) * speed;
+  const acc = P.grounded ? 14 : 3;
+  P.vel.x += (tvx - P.vel.x) * Math.min(1, dt * acc); P.vel.z += (tvz - P.vel.z) * Math.min(1, dt * acc);
+  moveEntity(P, dt);
+  // the hall door slides up
+  if (hallDoor.open && hallDoor.t < 1) { hallDoor.t = Math.min(1, hallDoor.t + dt * 0.9); hallDoor.mesh.position.y = 1.3 + hallDoor.t * 2.4; if (hallDoor.t > 0.4) hallDoor.col.on = false; }
+  // footsteps + head bob
+  const sp = Math.hypot(P.vel.x, P.vel.z);
+  if (sp > 0.6 && P.grounded) { P.bob += dt * (sprint ? 12 : 8.5); P.stepT -= dt; if (P.stepT <= 0) { SFX.step(); P.stepT = sprint ? 0.32 : 0.46; } }
+  // the camera is your head
+  P.shake = Math.max(0, P.shake - dt * 0.6);
+  let shake = P.shake;
+  if (game.phase === 'disaster') { game.flags.boomT = game.flags.boomT || game.t; shake = Math.max(shake, 0.02 + 0.03 * Math.min(1, (game.t - game.flags.boomT) / 7)); }
+  camera.position.set(P.pos.x + rand(-shake, shake), P.pos.y + 1.6 + Math.sin(P.bob) * 0.04 * Math.min(1, sp / 4) + rand(-shake, shake), P.pos.z + rand(-shake, shake));
+  camera.rotation.set(P.pitch, P.yaw, 0, 'YXZ');
+  // weapon in hand
+  P.swingT = Math.max(0, P.swingT - dt); P.fireT = Math.max(0, P.fireT - dt); P.reloadT = Math.max(0, P.reloadT - dt);
+  if (P.cur === 'wrowbar') { const s = P.swingT > 0 ? Math.sin((1 - P.swingT / 0.42) * Math.PI) : 0; wrowbarModel.rotation.set(0.25 - s * 1.6, 0.15 + s * 0.9, s * 0.6); wrowbarModel.position.set(0.32 - s * 0.2, -0.3 + Math.sin(P.bob) * 0.012, -0.35 - s * 0.1); if (fireHeld && P.swingT === 0) attack(); }
+  if (P.cur === 'glorp') { P.recoil = Math.max(0, (P.recoil || 0) - dt * 8); const r = P.reloadT > 0 ? Math.sin((1 - P.reloadT / 1.3) * Math.PI) : 0; glorpModel.rotation.set(P.recoil * 0.35 - r * 0.9, 0, r * 0.4); glorpModel.position.set(0.25, -0.24 - r * 0.15 + Math.sin(P.bob) * 0.012, -0.38 + P.recoil * 0.05); }
+  // pickups: walk over them
+  for (const p of pickups) {
+    if (p.taken) continue;
+    p.g.rotation.y += dt * 1.6; p.g.position.y = p.y + 0.25 + Math.sin(game.t * 3 + p.x) * 0.05;
+    if (Math.hypot(P.pos.x - p.x, P.pos.z - p.z) < 0.9 && Math.abs(P.pos.y - p.y) < 1.4) takePickup(p);
+  }
+  // the story
+  updateChamber(dt); updateOtto(); updateTriggers();
+  if (game.phase === 'lobby' && !barry.greeted && P.pos.distanceTo(barry.g.position) < 3) barry.greeted = true;
+  // orbs drift (disaster)
+  for (const o of game.orbs || []) { o.o.position.addScaledVector(o.v, dt); if (Math.abs(o.o.position.x) > 9) o.v.x *= -1; if (o.o.position.z > -21 || o.o.position.z < -39) o.v.z *= -1; if (o.o.position.y < 1 || o.o.position.y > 8) o.v.y *= -1; o.o.scale.setScalar(1 + Math.sin(game.t * 2 + o.v.x) * 0.15); }
+  if (game.phase === 'disaster') { const k = 0.5 + 0.5 * Math.sin(game.t * 2.2); chamberLights[2].intensity = 1 + k * 1.2; chamberLights[2].color.setHSL(0.27, 1, 0.5 + k * 0.15); }
+  for (const f of game.fires || []) { f.f.scale.set(1 + Math.sin(game.t * 7 + f.x) * 0.08, 1 + Math.sin(game.t * 5 + f.z) * 0.12, 1); if (f.l) f.l.intensity = 0.8 + Math.sin(game.t * 6 + f.x) * 0.08; }
+  // NPCs look at you when you're close
+  for (const n of npcs) { if (!n.g.visible) continue; const d = P.pos.distanceTo(n.g.position); if (d < 5) { const want = Math.atan2(-(P.pos.x - n.g.position.x), -(P.pos.z - n.g.position.z)); const dy = Math.atan2(Math.sin(want - n.g.rotation.y), Math.cos(want - n.g.rotation.y)); n.g.rotation.y += dy * Math.min(1, dt * 3); } n.g.userData.body.rotation.z = Math.sin(game.t * 1.3 + n.home.x) * 0.02; }
+  // enemies + bits
+  if (game.phase === 'escape') updateEnemies(dt);
+  for (let i = bits.length - 1; i >= 0; i--) { const b = bits[i]; b.life -= dt; b.v.y -= 9 * dt; b.m.position.addScaledVector(b.v, dt); if (b.m.position.y < 0.02) { b.m.position.y = 0.02; b.v.set(0, 0, 0); } if (b.life <= 0) { scene.remove(b.m); bits.splice(i, 1); } }
+  // regen a little when you're out of trouble (realistic? no. fun? yes.)
+  if (P.hasSuit && P.hp < 40 && game.t - P.lastHurt > 6 && !P.dead) { P.hp = Math.min(40, P.hp + dt * 2); updateHud(); }
+  // what you're looking at
+  hintT -= dt;
+  if (hintT <= 0) {
+    hintT = 0.12;
+    const t = lookUsable();
+    hint(t?.npc ? `[${IS_TOUCH ? 'USE' : 'E'}] Talk to ${t.npc.name}` : t?.u ? t.u.text.replace('[E]', IS_TOUCH ? '[USE]' : '[E]') : '');
+  }
+}
+requestAnimationFrame(frame);
+// for testing (and curious people)
+window.__ql = { aimHit, game, P, enemies, crates, pickups, npcs, colliders, endTram, hurtPlayer, hurtEnemy, takePickup, useKey, attack, wreck, disaster, saveCheckpoint, loadCheckpoint, camera, hallDoor, get cart() { return cart; }, get otto() { return otto; } };
+</script>
+</body>
+</html>
