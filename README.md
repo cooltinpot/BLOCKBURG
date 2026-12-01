@@ -15,6 +15,8 @@ If you are seeing this though, the game may still be loading, be patient!
   An offbrand GTA 6. Steal cars, outrun the cops, do jobs for cash (pizza, taxi, street races, THE WALK) and cause chaos in Leonada. Play solo, in the public city, or make a room and send your friends the code!
 - **REALISTIC CHORES SIMULATOR (NEW!):** https://cooltinpot.github.io/BLOCKBURG/chores.html
   The most realistic game ever made. Do the dishes, take out the trash, do the laundry and mow the lawn before Mom gets home. Don't break any plates.
+- **THE STEVEN PARABLE (NEW!):** https://cooltinpot.github.io/BLOCKBURG/steven.html
+  An offbrand Stanley Parable. The narrator tells Steven exactly what to do. Steven does not have to listen. 10 endings to find.
 - **QUARTER-LIFE (NEW!):** https://cooltinpot.github.io/BLOCKBURG/quarterlife.html
   An offbrand Half-Life. Gordon Freedmen's first day at the Black Mess Research Facility goes VERY wrong. Grab the Wrowbar, fight Faceclams and Clambies, and escape. Works on phones too!
 
