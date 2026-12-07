@@ -19,6 +19,8 @@ If you are seeing this though, the game may still be loading, be patient!
   An offbrand Stanley Parable. The narrator tells Steven exactly what to do. Steven does not have to listen. 10 endings to find.
 - **QUARTER-LIFE (NEW!):** https://cooltinpot.github.io/BLOCKBURG/quarterlife.html
   An offbrand Half-Life. Gordon Freedmen's first day at the Black Mess Research Facility goes VERY wrong. Grab the Wrowbar, fight Faceclams and Clambies, and escape. Works on phones too!
+- **ULTRA PARRY (NEW!):** https://cooltinpot.github.io/ultra-parry/
+  Hit the red ball back. Every parry makes it faster and hit harder. Vs a bot or a friend online.
 
 ## For developers
 The multiplayer server's web API (`/api/v1/status`, `/api/v1/rooms`...) and every room message are explained in [server/API.md](server/API.md).
