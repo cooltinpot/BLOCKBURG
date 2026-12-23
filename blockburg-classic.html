@@ -82,10 +82,11 @@
   .win .tb{background:linear-gradient(90deg,#0a246a,#a6caf0);color:#fff;font-weight:bold;padding:3px 4px 3px 7px;display:flex;justify-content:space-between;align-items:center}
   .win .tb button{font:bold 11px Arial;padding:0 5px;background:#d4d0c8;border:2px outset #fff;cursor:pointer}
   .win .bd{padding:8px}
-  /* "Do you want to buy it?" (it grows from teeny tiny to full size while the button sound plays) */
-  #buyAsk{position:fixed;inset:0;z-index:60;display:grid;place-items:center;background:rgba(0,0,0,.2)}
-  #buyAsk .win{position:relative;width:340px;max-width:calc(100vw - 32px);animation:baGrow .29s cubic-bezier(.3,1.3,.55,1) both}
-  @keyframes baGrow{from{transform:scale(.03)}to{transform:none}}
+  /* "Do you want to buy it?" and "Make a Decal" (they pop up from teeny tiny while the button sound plays, squishing and squashing like jelly until they're a normal window) */
+  #buyAsk{position:fixed;inset:0;z-index:60;display:grid;place-items:center;background:rgba(0,0,0,.2);overflow:hidden}
+  #buyAsk .win{position:relative;width:340px;max-width:calc(100vw - 32px);animation:baSquish .8s ease-in-out both}
+  @keyframes baSquish{0%{transform:scale(.03)}20%{transform:scale(.62,1.32)}37%{transform:scale(1.3,.66)}53%{transform:scale(.82,1.2)}68%{transform:scale(1.12,.89)}81%{transform:scale(.95,1.05)}92%{transform:scale(1.02,.98)}100%{transform:none}}
+  @media (prefers-reduced-motion:reduce){#buyAsk .win{animation:none}}
   #buyAsk .ba-in{display:flex;gap:10px;align-items:center;padding:12px 12px 6px;font-size:13px}
   #buyAsk .ba-in img{width:72px;height:72px;object-fit:contain;background:#fff;border:2px inset #fff;flex:0 0 auto}
   #buyAsk .ba-in small{display:block;margin-top:6px;color:#444;font-size:11px}
@@ -5462,8 +5463,8 @@ function earnTix(n) {
   if (shop.open) renderShop();   // (Bob's window shows it too)
   if (n > 0) { tixPopEl.innerHTML = `${pxIcon('tix', 18)}+${n} Tix`; tixPopEl.classList.remove('go'); void tixPopEl.offsetWidth; tixPopEl.classList.add('go'); }
 }
-// "Do you want to buy it?" before you spend your Bux. The window grows from teeny tiny to full size in time with the
-// button sound. yes / no: what happens after ABSOLUTELY! / Meh, nevermind! (Esc, the x or clicking outside = nevermind)
+// "Do you want to buy it?" before you spend your Bux. The window pops up from teeny tiny with the button sound,
+// squishing and squashing until it settles. yes / no: what happens after ABSOLUTELY! / Meh, nevermind! (Esc, the x or clicking outside = nevermind)
 function askBuy(what, cost, img, yes, no = () => { }) {
   $('buyAsk')?.remove();
   const el = document.body.appendChild(Object.assign(document.createElement('div'), { id: 'buyAsk' }));
@@ -10580,7 +10581,8 @@ const UPDATES = [
     'And some for winter: a Snowflake, a Snowman, a Winter Tree, and a Present Bow that turns any brick into a present!',
     'You see where a decal will go before you click. Press R (or the Turn button) to turn it. They stick to bricks, balls, cylinders, wedges and corners, and they even work on glass and neon.',
     'Decals stay on when you paint, resize, clone or move a brick. They save with your place, Ctrl+Z undoes them, and everyone in your room sees them.',
-    'MAKE YOUR OWN DECALS! In Insert, under Decals, press Add your own, pick a picture and give it a name. Sending one costs 10 Tix. The admin checks every decal first, and you get the answer in your Inbox. Once it is approved, everybody can stick it on their bricks for free!' ] },
+    'MAKE YOUR OWN DECALS! In Insert, under Decals, press Add your own, pick a picture and give it a name. Sending one costs 10 Tix. The admin checks every decal first, and you get the answer in your Inbox. Once it is approved, everybody can stick it on their bricks for free!',
+    'The Buy Item and Make a Decal windows squish and squash like jelly when they pop up.' ] },
   { date: '11/5/2026', ver: '4.6', top: 'ARRR! The PIRATE BOOTYS BOX is here: 42 captain and sea accessories!', text: [
     'NEW BOX: the PIRATE BOOTYS BOX, an idea (and a box drawing) by cooltinpot! Open the Crates tab at Bobs Shop (it used to be called Locked Boxes), pick the pirate chest and buy one for 40 Bux. A dark wooden pirate chest with a gold padlock drops in, rattles, and bursts open.',
     'Inside is one of 42 captain and sea accessories you can not get anywhere else: a Captains Tricorn, an Admirals Bicorne, a Parrot Pal that sits on your shoulder, an Eyepatch, a Captains Beard, a Cutlass Through The Head, The Kraken, a Shark Attack Hood, a whole Pirate Ship, a Lighthouse with a spinning light, a Diving Helmet, a Coral Reef Crown with fish swimming around it, a Ship in a Bottle and lots more!',
