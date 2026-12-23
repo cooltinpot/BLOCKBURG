@@ -289,7 +289,19 @@
   .s-wrap{width:min(900px,100%);margin:0 auto}
   .s-top{display:flex;justify-content:space-between;align-items:flex-end;padding:10px 12px 6px;flex-wrap:wrap;gap:6px}
   .s-logo{font:900 44px Arial;color:#e2231a;letter-spacing:1px;-webkit-text-stroke:2px #000;text-shadow:3px 3px 0 #000;transform:rotate(-2deg);line-height:1}
-  /* the Halloween countdown beside the logo (gone with the Halloween set) */
+  /* Christmas: a snowy sky behind the title, and secret gifts falling through it */
+  .s-top.xmas{position:relative;overflow:hidden;background:linear-gradient(#a9cdf0,#dcebfa);padding-bottom:16px}
+  .s-top.xmas > *{position:relative}
+  .s-top.xmas .snowCv{position:absolute;left:0;top:0;pointer-events:none;z-index:2}
+  .s-top.xmas .s-logo small{color:#23405f}
+  .s-top.xmas .s-user,.s-top.xmas #hwTimer{position:relative;z-index:3}   /* (the snow falls behind words you need to read) */
+  .sgift{all:unset;position:absolute!important;left:0;top:0;z-index:3;cursor:pointer;padding:3px;line-height:0;will-change:transform}
+  .sgift:hover img{filter:brightness(1.2) drop-shadow(0 0 4px #fff)}
+  .sgift:focus-visible{outline:2px solid #0b4a99}
+  .sg-pop{position:absolute!important;z-index:4;pointer-events:none;white-space:nowrap;font:900 14px Arial;color:#fff;-webkit-text-stroke:3px #1b1b1b;paint-order:stroke fill;animation:sgPop 1.4s steps(14) forwards}
+  .sg-pop img{vertical-align:-2px}
+  @keyframes sgPop{0%{opacity:1}70%{opacity:1}100%{opacity:0;transform:translateY(10px)}}
+  /* the countdown beside the logo: how long a holiday set stays (gone with the set) */
   .s-brand{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
   .s-top .s-user{margin-left:auto}   /* (stays on the right even when it wraps under the logo) */
   #hwTimer{display:flex;align-items:center;gap:5px;color:#e2231a;border:2px solid #e2231a;background:#fff3f1;padding:2px 7px 3px 3px;cursor:pointer;font-family:Verdana,Arial,sans-serif;box-shadow:2px 2px 0 #000}
@@ -866,7 +878,7 @@
 <div id="site"><div class="s-wrap">
   <div class="s-top">
     <div class="s-brand"><div class="s-logo">BLOCKBURG<small>A Free Online Building Game</small></div>
-      <div id="hwTimer" title="Get the Pumpkin King set in the Catalog before it's gone!"><img alt=""><div><div class="hw-t">HALLOWEEN SET LEAVES IN</div><div class="hw-n"></div></div></div></div>
+      <div id="hwTimer" title="Get the set in the Catalog before it's gone!"><img alt=""><div><div class="hw-t"></div><div class="hw-n"></div></div></div></div>
     <div class="s-user">Logged in as <b id="meName">Player</b><span class="badge hidden" id="meBadge"></span> <span class="fm-adm hidden" id="adminBadge" style="margin:0">Admin</span> &nbsp;|&nbsp; <span class="wal" data-goto="catalog" title="Trade Tix for Bux in the Catalog"><i data-px="tix"></i> <b id="tixN">0</b> Tix &nbsp;|&nbsp; <i data-px="bux"></i> <b id="buxN">0</b> Bux</span><br><span id="onlineCount" style="display:none"></span><span class="fm-link" data-signin="out">Logout</span></div>
   </div>
   <div class="s-nav">
@@ -908,6 +920,7 @@
             <button class="s-btn go" data-play="redblue">Play Solo</button> <button class="s-btn go online" data-online="redblue">Play Online</button><div class="on-n" data-on-n="redblue"></div></div>
         </div></div>
         <div class="box news"><h3>Blockburg News</h3><div class="in" id="newsBody">
+          <p id="newsXmas"><b>MERRY CHRISTMAS, BLOCKBURG!</b> There is a big tree in Blockburg Classic with a <b>free present</b> under it for everyone. Get the Santa set in the Catalog and it snows on you wherever you go. And keep an eye on the snow at the top of this page: <b style="color:#e2231a">secret gifts</b> fall down with it. Click them quick! The set and the tree are gone December 31st.</p>
           <p><b>ARRR! The PIRATE BOOTYS BOX is here!</b> 42 captain and sea accessories, from a Parrot Pal on your shoulder to The Kraken hugging your head. Open one in the Crates tab at Bob's Shop. The lucky ones come out <b style="color:#0b5fa8">SWASHBUCKLING</b>, with a wave splashing round and round them!</p>
           <p><b>The rarest hat in BLOCKBURG?</b> The Golden Frying Pan. About 1 Locked Box in 100. Always LEGENDARY. Always BONG.</p>
           <p><b>BLOCKBURG CITY is open!</b> Shops, a bank, a power plant, an airport and a 10-floor tower, and almost every brick of it can be blown up. Blast the bottom of Blockburg Tower and watch it fall. Grab a rocket and go wild!</p>
@@ -1201,6 +1214,7 @@ const PX_ART = {
   shatter: ['kkkkkkkkkkkk', 'kbbwbbbkbbbk', 'kbwbbbkbbbbk', 'kwbbbkbbbwbk', 'kbbkkwkkbbbk', 'kkkbwwwbkkkk', 'kbbbkwkbbbbk', 'kbbkbkbkbbbk', 'kbkbbkbbkbwk', 'kkbbbkbbbkbk', 'kbbbbkbbbbkk', 'kkkkkkkkkkkk'],
   door: ['..kkkkkkkk..', '..kmmmmmmk..', '..kmMmmMmk..', '..kmMmmMmk..', '..kmmmmmmk..', '..kmmmmyyk..', '..kmmmmyyk..', '..kmMmmMmk..', '..kmMmmMmk..', '..kmmmmmmk..', '..kkkkkkkk..'],
   sun: ['.....yy.....', '.y...yy...y.', '..y.kkkk.y..', '...kyyyyk...', '..kyyyyyyk..', 'yykyyyyyykyy', 'yykyyyyyykyy', '..kyyyyyyk..', '...kyyyyk...', '..y.kkkk.y..', '.y...yy...y.', '.....yy.....'],
+  present: ['..kkk..kkk..', '.kyyykkyyyk.', '.kykyyyykyk.', '..kkkyykkk..', 'kkkkkyykkkkk', 'krrrryyrrrrk', 'krrrryyrrrrk', 'kkkkkyykkkkk', '.krrryyrrrk.', '.krrryyrrrk.', '.kRRRyyRRRk.', '.kkkkkkkkkk.'],
   box: ['kkkkkkkkkkkk', 'kmmmmyymmmmk', 'kmmmmyymmmmk', 'kkkkkyykkkkk', 'kmmmmyymmmmk', 'kyyyyyyyyyyk', 'kmmmmyymmmmk', 'kmmmmyymmmmk', 'kmmmmyymmmmk', 'kkkkkkkkkkkk'],
 };
 const pxCache = {};
@@ -1927,8 +1941,81 @@ function buildDefault() {
   makePart({ ...A, size: [4, 1.2, 1], pos: [0, 12.6, 72], color: BC['Bright red'], kill: true });
   makePart({ ...A, size: [4, 1.2, 1], pos: [0, 12.6, 77], color: BC['Bright red'], kill: true });
   makePart({ ...A, size: [8, 1, 8], pos: [0, 13.5, 86], color: BC['Bright yellow'], win: true });
+  if (xmasOn()) xmasTree();
   buildTown();
 }
+
+/* ---- Christmas: from December 1st until the new year, by the clock of the computer it runs on ---- */
+const XMAS_YEAR = 2026, XMAS_FROM = new Date(XMAS_YEAR, 11, 1).getTime(), XMAS_UNTIL = new Date(XMAS_YEAR + 1, 0, 1).getTime();
+const xmasOn = () => { const t = Date.now(); return t >= XMAS_FROM && t < XMAS_UNTIL; };
+/* ---- the Christmas tree in Blockburg Classic, with a free present for everyone ----
+   The tree is made of bricks like everything else. The present is not: every player's own computer shows it, so
+   everybody gets their own one to open, even online. Walk up to it and it opens: Tix, and the Twinkle Antlers. */
+const XTREE = { x: -20, z: -6 }, XGIFT = { x: XTREE.x + 9.5, z: XTREE.z + 7, tix: 100, hat: 'antlers' };
+function xmasTree() {
+  const A = { anchored: true }, { x, z } = XTREE, BALLS = ['Bright red', 'Bright yellow', 'Bright blue', 'White', 'Bright orange'];
+  makePart({ ...A, shape: 'cyl', size: [2.4, 3, 2.4], pos: [x, 1.5, z], color: BC['Reddish brown'] });
+  const N = 9;
+  for (let i = 0; i < N; i++) {   // round layers getting smaller and smaller, each with some snow on it
+    const d = 14 - i * 1.45, y = 2.4 + i * 2, up = i % 2;
+    makePart({ ...A, shape: 'cyl', size: [d, 1.6, d], pos: [x, y + 0.8, z], color: BC[up ? 'Dark green' : 'Earth green'] || BC['Dark green'] });
+    makePart({ ...A, shape: 'cyl', size: [d - 0.5, 0.4, d - 0.5], pos: [x, y + 1.8, z], color: BC['White'] });
+    const n = Math.max(2, 6 - (i >> 1));
+    if (i < N - 1) for (let k = 0; k < n; k++) { const a = (k + up * 0.5) / n * Math.PI * 2 + i * 0.3; makePart({ ...A, shape: 'ball', size: [1, 1, 1], pos: [x + Math.sin(a) * (d / 2 + 0.1), y + 0.7, z + Math.cos(a) * (d / 2 + 0.1)], color: BC[BALLS[(i + k) % BALLS.length]], neon: true }); }
+  }
+  const top = 2.4 + N * 2;   // the star
+  makePart({ ...A, shape: 'cyl', size: [0.5, 1.4, 0.5], pos: [x, top + 0.5, z], color: BC['Bright yellow'] });
+  for (const r of [0, Math.PI / 4]) makePart({ ...A, size: [2, 2, r ? 0.6 : 0.5], pos: [x, top + 2.2, z], rot: [0, 0, r], color: BC['Bright yellow'], neon: true });
+  // presents all around it (just for looks)
+  for (const [px, pz, s, c] of [[-8.6, 3, 2.4, 'Bright blue'], [-6.2, 7, 3, 'Bright green'], [-2.6, 9, 2, 'Bright violet'], [8.8, -3.4, 2.8, 'Bright orange'], [3.4, 9.4, 2.4, 'White'], [-8.4, -5, 2.8, 'Bright red']])
+    makePart({ ...A, size: [s, s, s], pos: [x + px, s / 2, z + pz], color: BC[c], decals: [0, 1, 2, 4, 5].map(f => [f, 'present', 0]) });
+}
+const xgift = { g: null, lid: null, hat: null, label: null, shine: null, t: -1, body: null };
+function xgiftLook() {
+  const g = xgift.g = new THREE.Group(); g.position.set(XGIFT.x, 0, XGIFT.z); g.rotation.y = 0.6;
+  g.add(shadowAll(xmasModel('present')));
+  xgift.lid = shadowAll(xmasModel('lid')); xgift.lid.position.y = 2.2; g.add(xgift.lid);
+  xgift.hat = makeHat(XGIFT.hat); xgift.hat.scale.setScalar(1.7); xgift.hat.visible = false; g.add(xgift.hat);
+  xgift.shine = Array.from({ length: 10 }, (_, i) => { const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: sparkleTex, transparent: true, depthWrite: false, opacity: 0 })); s.userData = { a: i / 10 * Math.PI * 2, ph: i * 1.7 }; g.add(s); return s; });
+  const L = xgift.label = makeSprite(512, 128, 7.5), c = L.userData.c.getContext('2d'); L.position.y = 5.4; g.add(L);
+  c.font = '900 52px Arial'; c.textAlign = 'center'; c.lineWidth = 14; c.lineJoin = 'round'; c.strokeStyle = '#1b1b1b'; c.strokeText('FREE PRESENT!', 256, 84); c.fillStyle = '#ffe14d'; c.fillText('FREE PRESENT!', 256, 84); L.userData.t.needsUpdate = true;
+  scene.add(g);
+}
+// every frame in a game
+function xgiftTick(dt) {
+  const here = xmasOn() && inClassic();
+  if (!here) { if (xgift.g) xgift.g.visible = false; if (xgift.t < 9) xgift.t = -1; return; }
+  if (!xgift.g) xgiftLook();
+  const X = xgift, got = wallet.xmasGift === XMAS_YEAR; X.g.visible = true;
+  if (got && X.t < 0) X.t = 9;   // (you opened yours already: it stands there empty)
+  if (!got && X.t >= 9) X.t = -1;
+  if (X.t < 0) {   // still wrapped: it wiggles now and then, and waits for you to come close
+    X.lid.visible = X.label.visible = true; X.hat.visible = false; X.lid.position.set(0, 2.2, 0); X.lid.rotation.set(0, 0, 0);
+    const w = time % 2.4 < 0.5 ? Math.sin(time * 40) * 0.05 : 0; X.g.rotation.z = w; X.label.position.y = 5.4 + Math.sin(time * 2.2) * 0.25;
+    if (!player.dead && Math.hypot(player.pos.x - XGIFT.x, player.pos.z - XGIFT.z) < 4.6 && player.pos.y < 9) { X.t = 0; X.paid = false; SFX.click(); }
+  } else if (X.t < 9) {   // opening!
+    X.t += dt; const t = X.t; X.label.visible = false;
+    X.g.rotation.z = t < 0.7 ? Math.sin(t * 60) * 0.09 : 0;
+    if (t >= 0.7) {
+      const k = t - 0.7; X.lid.visible = k < 1.5; X.lid.position.set(k * 5, 2.2 + k * 15 - k * k * 14, -k * 6); X.lid.rotation.set(-k * 5, 0, -k * 6);
+      X.hat.visible = t < 5.5; X.hat.position.y = 1 + Math.min(1, k / 0.9) ** 0.5 * 4; X.hat.rotation.y = k * 2.6;
+      if (!X.paid) { X.paid = true; giveXmasGift(); }
+    }
+    if (t > 5.5) X.t = 9;
+  } else { X.lid.visible = X.label.visible = X.hat.visible = false; X.g.rotation.z = 0; }
+  for (const o of X.hat.children) if (o.userData.blink !== undefined) o.material.color.setHSL((time * 0.25 + o.userData.blink * 0.3) % 1, 1, 0.6);
+  for (const s of X.shine) {
+    const u = s.userData, open = X.t >= 0.7 && X.t < 5.5, k = 0.5 + 0.5 * Math.sin(time * 3 + u.ph), r = open ? 1.6 + k : 2.6; s.visible = X.t < 5.5;
+    s.position.set(Math.cos(u.a + time * (open ? 2 : 0.4)) * r, (open ? 4.5 : 1.6) + Math.sin(u.ph + time) * 1.3, Math.sin(u.a + time * (open ? 2 : 0.4)) * r); s.material.opacity = k; s.scale.setScalar(0.3 + 0.7 * k);
+  }
+}
+function giveXmasGift() {
+  wallet.xmasGift = XMAS_YEAR; if (!wallet.owned.includes('hat:' + XGIFT.hat)) wallet.owned.push('hat:' + XGIFT.hat);
+  earnTix(XGIFT.tix);   // (this saves the wallet too)
+  SFX.spawn(); playWavs(['flashbulb'], 0.8);
+  sysChat(`MERRY CHRISTMAS! You got ${XGIFT.tix} Tix and the ${hatName(XGIFT.hat)}! Wear them from the Catalog, under Accessories.`);
+}
+
 
 /* ---- the town: inspired by 2008-era places ---- */
 function tree(x, z, s = 1, y0 = 0) {
@@ -2427,6 +2514,9 @@ const HATS = [
   { id: 'catears', name: 'Cat Ears', price: 'Free (was 50 Tix)', desc: 'They match your head color, like real ears. Meow.' },
   { id: 'builder', name: 'Builder Hard Hat', price: 'Free (was 100 Tix)', desc: 'Safety first! Required on every baseplate. Does not protect against rockets.' },
   { id: 'trooper', name: 'THE TROOPER', price: 'Free (was 1 Tix)', desc: 'You fought through countless Blockburg wars, all for 1 tix' },
+  { id: 'santahat', name: 'Santa Hat', price: 'Free (was 45 Tix)', desc: 'The pompom knows if you have been naughty.' },
+  { id: 'santabeard', name: 'Santa Hat and Beard', price: 'Free (was 75 Tix)', desc: 'The beard is real. Please stop pulling it. (Santa set)' },
+  { id: 'antlers', name: 'Twinkle Antlers', price: 'Prize', prize: 'It is under the tree in Blockburg Classic!', desc: 'Lights up the whole street. The nose is not a button. (Do not press the nose.)' },
 ];
 const hatName = (id) => parseBoxHat(id) ? boxHatName(id) : (HATS.find(h => h.id === id) || HATS[0]).name;
 const partyTex = tex(canvas(128, 64, (g) => {
@@ -2442,6 +2532,12 @@ function makeHat(id) {
   const Cyl = (a, b, h, s = 24) => new THREE.CylinderGeometry(a, b, h, s);
   const Sph = (r, half) => new THREE.SphereGeometry(r, 24, 14, 0, Math.PI * 2, 0, half ? Math.PI / 2 : Math.PI);
   switch (id) {
+    case 'santahat': case 'santabeard': g.add(...xmasModel(id).children); break;
+    case 'antlers': {
+      g.add(...xmasModel(id).children);
+      ANTLER_LIGHTS.forEach(([x, y, z], i) => { add(new THREE.SphereGeometry(0.055, 10, 8), new THREE.MeshBasicMaterial({ color: '#ffe14d' }), x, y, z).userData = { blink: i * 0.7 }; });
+      break;
+    }
     case 'tinpot': {
       // a shiny tin cooking pot worn upside down, handle sticking out the side
       const tin = new THREE.MeshPhongMaterial({ color: '#b9bdc4', specular: 0xffffff, shininess: 120, envMap: envTex, combine: THREE.MixOperation, reflectivity: 0.55 });
@@ -3766,8 +3862,9 @@ function setFlash(m, t, [period, slot, slots]) {
   M.color.copy(m.userData.base).multiplyScalar(on ? 1 : 0.3); M.emissiveIntensity = on ? 1.3 : 0.05;
 }
 // build a box hat. noFx: leave out the moving sprites (for pictures)
-function makeBoxHat(id, noFx = false) {
-  const g = new THREE.Group(), b = parseBoxHat(id);
+// (b: what to build. Leave it out to look it up from the id)
+function makeBoxHat(id, noFx = false, b = parseBoxHat(id)) {
+  const g = new THREE.Group();
   if (!b) return g;
   const { def, r, gl } = b, R = r, U = { t: { value: 0 }, c: { value: new V3() } }, rainbow = [];
   const mainHex = R === 4 ? '#D9A000' : def.main;
@@ -3925,6 +4022,62 @@ function makeBoxHat(id, noFx = false) {
   };
   return g;
 }
+
+/* ---- Christmas models ----
+   Made of lots of little parts, the same way as the box hats (see hatGeo for what each shape's numbers mean).
+   Hats: y 0.05 is the top of the head, y -1.15 the chin, +z the front. The sack: +z is the side away from your back. */
+const XMAS_PARTS = (() => {
+  const P = (n, f) => Array.from({ length: n }, (_, i) => f(i, i / n * T)), W = '#F7F7F4', RED = '#C4281C', GOLD = '#F0BE28';
+  // a Santa hat: fluffy band, and a red top that flops over to one side with a pompom on the end
+  const hat = [
+    ['tor', [0.64, 0.13, T, 10, 40], W, [0, -0.12, 0], [H, 0, 0], [1, 1, 1.25]],
+    ...P(22, (i, a) => ['sph', [0.13 + (i % 3) * 0.015, 8, 6], W, [Math.sin(a) * 0.68, -0.12 + (i % 2 ? 0.06 : -0.06), Math.cos(a) * 0.68]]),
+    ['horn', [[[0, -0.16, 0], [0.01, 0.2, -0.02], [0.13, 0.58, -0.06], [0.44, 0.83, -0.08], [0.8, 0.68, -0.05], [1.0, 0.28, 0]], 0.66, 0.1, 22], RED],
+    ['tor', [0.5, 0.02, T, 6, 30], '#9E1F15', [0.08, 0.42, -0.04], [H, 0.22, 0]], ['tor', [0.36, 0.02, T, 6, 26], '#9E1F15', [0.27, 0.68, -0.07], [H, 0.75, 0]],
+    ['sph', [0.2, 14, 10], W, [1.02, 0.14, 0]], ...P(8, (i, a) => ['sph', [0.1, 8, 6], W, [1.02 + Math.cos(a) * 0.13, 0.14 + Math.sin(a) * 0.13, (i % 2 ? 0.09 : -0.09)]]),
+  ];
+  // a big curly white beard, a moustache and a rosy nose
+  const beard = [
+    ['sph', [0.5, 20, 14], W, [0, -1.12, 0.4], 0, [1.25, 0.9, 0.62]], ['sph', [0.43, 18, 12], W, [0, -1.5, 0.46], 0, [1.05, 0.95, 0.6]], ['sph', [0.28, 14, 10], W, [0, -1.86, 0.5], 0, [0.95, 1, 0.65]],
+    ...[1, -1].flatMap(s => [['sph', [0.2, 12, 10], W, [s * 0.57, -0.72, 0.24], 0, [0.55, 1.5, 1.1]], ['sph', [0.17, 12, 10], W, [s * 0.55, -0.98, 0.32], 0, [0.8, 1.2, 1]]]),
+    ...[[-1.02, 5, 0.5, 0.66], [-1.26, 5, 0.46, 0.71], [-1.5, 4, 0.36, 0.72], [-1.72, 3, 0.24, 0.71], [-1.96, 2, 0.1, 0.65]].flatMap(([y, n, w, z]) =>
+      Array.from({ length: n }, (_, i) => { const k = n > 1 ? i / (n - 1) * 2 - 1 : 0; return ['sph', [0.115, 10, 8], i % 2 ? W : '#E9E9E4', [k * w, y, z - k * k * 0.16]]; })),
+    ...[1, -1].flatMap(s => [['horn', [[[s * 0.02, -0.79, 0.66], [s * 0.19, -0.85, 0.71], [s * 0.38, -0.8, 0.66], [s * 0.5, -0.66, 0.56]], 0.11, 0.03, 10], W], ['sph', [0.1, 10, 8], W, [s * 0.07, -0.79, 0.67]]]),
+    ['sph', [0.09, 12, 10], '#F0907E', [0, -0.63, 0.66]],
+  ];
+  // reindeer antlers on a headband, with ears, a wire of lights and a glowing red nose (the lights are added in makeHat)
+  const wood = '#8A5A32', tine = (s, pts, r) => ['horn', [pts.map(([x, y, z]) => [s * x, y, z]), r, 0.025, 10], wood];
+  const antlers = [
+    ['tube', [[[0.655, -0.55, 0], [0.655, -0.3, 0], [0.63, -0.1, 0], [0.55, 0.03, 0], [0.38, 0.085, 0], [0, 0.09, 0], [-0.38, 0.085, 0], [-0.55, 0.03, 0], [-0.63, -0.1, 0], [-0.655, -0.3, 0], [-0.655, -0.55, 0]], 0.055, 8], RED],   // (follows the round corners of the head)
+    ...[1, -1].flatMap(s => [
+      tine(s, [[0.24, 0.02, 0], [0.42, 0.38, -0.04], [0.74, 0.66, -0.06], [0.86, 1.1, 0]], 0.085), tine(s, [[0.42, 0.38, -0.04], [0.34, 0.66, 0.06], [0.4, 0.92, 0.1]], 0.06), tine(s, [[0.7, 0.62, -0.06], [0.98, 0.68, 0], [1.16, 0.88, 0.04]], 0.055),
+      ['sph', [0.1, 10, 8], wood, [s * 0.24, 0.04, 0]],
+      ['sph', [0.16, 12, 10], '#A8723C', [s * 0.72, -0.22, 0.02], [0, 0, -s * 0.5], [1.6, 0.75, 0.45]], ['sph', [0.11, 10, 8], '#F0B8A8', [s * 0.73, -0.22, 0.075], [0, 0, -s * 0.5], [1.5, 0.65, 0.3]]]),
+    ['sph', [0.125, 16, 12], '#FF2A1A*', [0, -0.62, 0.68]], ['sph', [0.035, 8, 6], '#FFFFFF', [0.045, -0.57, 0.78]],
+  ];
+  // a sack stuffed with presents
+  const gift = (x, y, z, s, c, r, ry) => [['box', [s, s, s], c, [x, y, z], [0.1, ry, r]], ['box', [s * 1.03, s * 1.03, s * 0.22], GOLD, [x, y, z], [0.1, ry, r]], ['box', [s * 0.22, s * 1.03, s * 1.03], GOLD, [x, y, z], [0.1, ry, r]]];
+  const cane = [[-0.1, 0.8, -0.05], [-0.14, 1.3, -0.05], [-0.13, 1.62, -0.05], [-0.28, 1.76, -0.05], [-0.42, 1.62, -0.05]], cv = new THREE.CatmullRomCurve3(cane.map(p => new V3(...p)));
+  const sack = [
+    ['lathe', [[[0, -1.05], [0.5, -1.02], [0.84, -0.72], [0.9, -0.25], [0.76, 0.22], [0.47, 0.52], [0.4, 0.6], [0.5, 0.74], [0.58, 0.86], [0.5, 0.84], [0.3, 0.62]], 28], '#A87C4A', [0, 0, 0], 0, [1, 1, 0.82]],
+    ['tor', [0.41, 0.05, T, 8, 28], GOLD, [0, 0.58, 0], [H, 0, 0], [1, 0.84, 1]], ['sph', [0.09, 10, 8], GOLD, [0.08, 0.57, 0.36]], ...[1, -1].map(s => ['cap', [0.03, 0.26, 6], GOLD, [0.08 + s * 0.07, 0.4, 0.42], [-0.3, 0, s * 0.3]]),
+    ['ext', [[[-0.22, -0.2], [0.22, -0.2], [0.22, 0.2], [-0.22, 0.2]], 0.04, 0], '#8C6236', [-0.3, -0.45, 0.68], [0.12, -0.4, 0.15]],
+    ...[[-0.42, -0.28], [-0.2, -0.28], [-0.42, -0.62], [-0.2, -0.62]].map(([x, y]) => ['box', [0.09, 0.025, 0.05], '#F2E3BC', [x, y, 0.7], [0.12, -0.4, 0.8]]),
+    ...gift(0.2, 0.98, 0.08, 0.42, '#2F8A3C', 0.2, 0.5), ...gift(-0.24, 0.9, 0.16, 0.34, '#2F6FD0', -0.25, -0.4), ...gift(0.02, 0.92, -0.2, 0.36, RED, 0.05, 0.9),
+    ...Array.from({ length: 13 }, (_, i) => { const a = cv.getPointAt(i / 13), b = cv.getPointAt((i + 1) / 13); return ['tube', [[a, a.clone().lerp(b, 0.5), b].map(p => [p.x, p.y, p.z]), 0.055, 10], i % 2 ? W : RED]; }),
+    ...[1, -1].flatMap(s => [['box', [0.24, 0.07, 1.5], '#6B4524', [s * 0.62, 1.0, -0.95]], ['box', [0.24, 1.0, 0.07], '#6B4524', [s * 0.62, 0.55, -1.73]]]),   // the straps, over your shoulders
+  ];
+  // the free present under the tree: the box, and its lid with the bow (a separate piece, so it can fly off)
+  const bow = [1, -1].flatMap(s => [['tor', [0.42, 0.13, T, 8, 22], GOLD, [s * 0.46, 0.55, 0], [0, 0, s * 0.35], [1.15, 0.7, 1.6]], ['ext', [[[0, 0], [0.75, 0.12], [0.62, -0.08], [0.72, -0.28], [0, -0.16]], 0.3, 0], GOLD, [0, 0.4, 0], [0, s > 0 ? 0.5 : Math.PI - 0.5, 0]]]);
+  const present = [['box', [3, 0.12, 3], '#8E1C13', [0, 0.06, 0]], ...[1, -1].flatMap(s => [['box', [3, 2.2, 0.12], RED, [0, 1.1, s * 1.44]], ['box', [0.12, 2.2, 3], RED, [s * 1.44, 1.1, 0]],
+    ['box', [0.55, 2.21, 0.05], GOLD, [0, 1.1, s * 1.52]], ['box', [0.05, 2.21, 0.55], GOLD, [s * 1.52, 1.1, 0]],
+    ...[-1, 1].flatMap(k => [0.55, 1.5].flatMap(y => [['sph', [0.13, 10, 8], W, [k * 0.85, y, s * 1.5], 0, [1, 1, 0.3]], ['sph', [0.13, 10, 8], W, [s * 1.5, y, k * 0.85], 0, [0.3, 1, 1]]]))])];
+  const lid = [['box', [3.3, 0.5, 3.3], RED, [0, 0.25, 0]], ['box', [0.56, 0.52, 3.34], GOLD, [0, 0.26, 0]], ['box', [3.34, 0.52, 0.56], GOLD, [0, 0.26, 0]], ['sph', [0.24, 12, 10], GOLD, [0, 0.62, 0]], ...bow];
+  return { santahat: hat, santabeard: [...hat, ...beard], antlers, santasack: sack, present, lid };
+})();
+const xmasModel = (id) => makeBoxHat('', true, { def: { main: '#C4281C', parts: XMAS_PARTS[id] }, r: 1, gl: false });
+// the lights wound up the antlers: they change color all the time (see blink in animateFx)
+const ANTLER_LIGHTS = [[0.4, 0.3, 0.05], [0.36, 0.62, 0.13], [0.58, 0.55, 0.03], [0.78, 0.74, 0.02], [0.87, 1.06, 0.06], [1.02, 0.72, 0.07]].flatMap(([x, y, z]) => [[x, y, z], [-x, y, z]]);
 
 /* ---- clothing: shirts and pants are textures painted over the body colors ---- */
 const PX = 64;   // texture pixels per stud
@@ -4221,6 +4374,46 @@ const PANTS = [
     side: (g, W, H) => { g.fillStyle = '#5a3a1e'; g.fillRect(0, H * 0.3, W, 8); g.fillRect(0, H * 0.75, W, 8); g.fillStyle = '#d9b44a'; g.fillRect(W / 2 - 4, H * 0.3 - 1, 8, 10); },
     back: (g, W, H) => { for (let y = 22; y < H; y += 26) { g.fillStyle = 'rgba(0,0,0,.28)'; g.fillRect(0, y, W, 3); } } },
 ];
+/* ---- Christmas clothes: the Santa set ---- */
+// a strip of white fluff
+const fluff = (g, x, y, w, h, seed = 5) => {
+  g.fillStyle = '#f7f7f4'; g.fillRect(x, y, w, h);
+  const r = rng(seed);
+  for (let i = 0; i < w * h / 22; i++) { g.fillStyle = r() < 0.5 ? 'rgba(170,185,205,.28)' : 'rgba(255,255,255,.95)'; g.beginPath(); g.arc(x + r() * w, y + r() * h, 1.5 + r() * 2, 0, 7); g.fill(); }
+};
+const santaBelt = (g, W, H, buckle) => {
+  g.fillStyle = '#17130f'; g.fillRect(0, H * 0.6, W, H * 0.15); g.fillStyle = 'rgba(255,255,255,.14)'; g.fillRect(0, H * 0.615, W, 2);
+  if (buckle) { g.strokeStyle = '#7a5200'; g.lineWidth = 9; g.strokeRect(W / 2 - 15, H * 0.585, 30, H * 0.18); g.strokeStyle = '#f5c518'; g.lineWidth = 6; g.strokeRect(W / 2 - 15, H * 0.585, 30, H * 0.18); g.fillStyle = '#f5c518'; g.fillRect(W / 2 - 2, H * 0.66, 16, 4); }
+};
+SHIRTS.push({ id: 'santacoat', name: 'Santa Coat', price: 'Free (was 60 Tix)', desc: 'Warm, red and slightly too big around the belly. (Santa set)',
+  fill: fabric('#C4281C', 77),
+  front: (g, W, H) => { fluff(g, W * 0.41, 0, W * 0.18, H, 3); santaBelt(g, W, H, true); fluff(g, 0, H - 16, W, 16, 4); fluff(g, 0, 0, W, 12, 8); },
+  back: (g, W, H) => { santaBelt(g, W, H); fluff(g, 0, H - 16, W, 16, 6); fluff(g, 0, 0, W, 12, 9); },
+  side: (g, W, H) => { santaBelt(g, W, H); fluff(g, 0, H - 16, W, 16, 7); fluff(g, 0, 0, W, 12, 2); },
+  sleeve: tall((g, W, H) => { fluff(g, 0, H - 34, W, 18, 11); g.fillStyle = '#17130f'; g.fillRect(0, H - 16, W, 16); }) });
+const santaBoots = (g, W, H) => {
+  g.fillStyle = '#17130f'; g.fillRect(0, H * 0.6, W, H * 0.4); g.fillStyle = 'rgba(255,255,255,.18)'; g.fillRect(W * 0.16, H * 0.7, 5, H * 0.18);
+  g.fillStyle = '#3a2a1c'; g.fillRect(0, H - 6, W, 6); fluff(g, 0, H * 0.52, W, H * 0.11, 13);
+};
+PANTS.push({ id: 'santapants', name: 'Santa Pants and Boots', price: 'Free (was 40 Tix)', desc: 'The boots go stomp. The chimney goes ouch. (Santa set)',
+  fill: fabric('#C4281C', 78), front: santaBoots, back: santaBoots, side: santaBoots });
+// the Jolly face: twinkly eyes, bushy white eyebrows, rosy cheeks and a big smile
+FACES.push({ id: 'jolly', name: 'Jolly', price: 'Free (was 30 Tix)', desc: 'HO HO HO! (That is all it says.) (Santa set)', img: canvas(260, 180, (g) => {
+  for (const s of [-1, 1]) {
+    const x = 130 + s * 50;
+    const gr = g.createRadialGradient(130 + s * 92, 112, 3, 130 + s * 92, 112, 30); gr.addColorStop(0, 'rgba(240,80,70,.75)'); gr.addColorStop(1, 'rgba(240,80,70,0)');
+    g.fillStyle = gr; g.fillRect(130 + s * 92 - 32, 80, 64, 64);
+    g.fillStyle = '#151515'; g.beginPath(); g.ellipse(x, 72, 13, 21, 0, 0, 7); g.fill();
+    g.fillStyle = '#fff'; g.beginPath(); g.arc(x + 4, 63, 5.5, 0, 7); g.fill(); g.beginPath(); g.arc(x - 4, 80, 2.8, 0, 7); g.fill();
+    g.lineCap = 'round'; g.strokeStyle = '#9a9a96'; g.lineWidth = 17; g.beginPath(); g.moveTo(x - 24, 34 + s * 6); g.quadraticCurveTo(x, 14, x + 24, 34 - s * 6); g.stroke();
+    g.strokeStyle = '#ffffff'; g.lineWidth = 12; g.stroke();
+  }
+  g.fillStyle = '#6e1512'; g.strokeStyle = '#151515'; g.lineWidth = 6; g.lineJoin = 'round';
+  g.beginPath(); g.moveTo(82, 118); g.quadraticCurveTo(130, 136, 178, 118); g.quadraticCurveTo(168, 170, 130, 171); g.quadraticCurveTo(92, 170, 82, 118); g.closePath(); g.fill(); g.stroke();
+  g.fillStyle = '#e8606a'; g.beginPath(); g.ellipse(130, 160, 21, 8, 0, 0, 7); g.fill();
+}) });
+
+
 /* ---- drawn clothing: the classic 585x559 template (shirt-template.png / pants-template.png) ----
    Box faces are listed in three.js order: +x, -x, top, bottom, front, back.
    The character faces +z, so its own right side is -x (the template's "R"). */
@@ -4811,6 +5004,7 @@ function corruptTick(t) {
 const BACKS = [
   { id: 'none', name: 'Nothing on your back', price: '' },
   { id: 'axe', name: "Jonny's little toy", price: 'Free', desc: 'HERES JONNY!' },
+  { id: 'santasack', name: 'Sack of Presents', price: 'Free (was 60 Tix)', desc: 'Heavy. Jingles a little. One of them is definitely socks. (Santa set)', upright: true },
 ];
 const backName = (id) => (BACKS.find(b => b.id === id) || BACKS[0]).name;
 // the model, standing up: the handle runs along y with the head at the top, blade flat to the back
@@ -4823,6 +5017,7 @@ function makeBack(id) {
     const geo = new THREE.ExtrudeGeometry(sh, { depth, bevelEnabled: false }); geo.translate(0, 0, -depth / 2 + z);
     return add(geo, mat, 0, 0, 0);
   };
+  if (id === 'santasack') g.add(...xmasModel(id).children);
   if (id === 'axe') {
     // an old-school blocky woodcutter's axe: a long wooden handle, a taped grip, and a big grey head
     add(new THREE.BoxGeometry(0.18, 3.3, 0.18), M('#8a5a2b'), 0, 0, 0);            // handle
@@ -4844,9 +5039,11 @@ function wearBack(ch, id) {
   const torso = ch.meshes[4];
   for (const o of torso.children.filter(o => o.userData.back)) torso.remove(o);
   ch.backId = id = BACKS.some(b => b.id === id) ? id : 'none';
+  setFx(ch);
   if (id === 'none') return;
   const b = shadowAll(makeBack(id)); b.userData.back = true;
-  b.position.set(0, 0.25, -0.68); b.rotation.set(0, Math.PI, -0.62); b.scale.setScalar(1.2);
+  if (BACKS.find(x => x.id === id).upright) { b.position.set(0, 0.02, -1.22); b.rotation.set(0, Math.PI, 0); }   // (worn straight up, like a backpack)
+  else { b.position.set(0, 0.25, -0.68); b.rotation.set(0, Math.PI, -0.62); b.scale.setScalar(1.2); }
   torso.add(b);
 }
 function wearAcc(ch, id, arm) {
@@ -4955,7 +5152,12 @@ const SETS = [
     pieces: 'Galaxy Wizard Hat, Starstruck face, Galaxy Shirt, Galaxy Leggings',
     wear: { hat: 'wizard', face: 'starstruck', shirt: 'galaxyshirt', pants: 'galaxypants', tshirt: 'none' },
     has: (L) => L.hat === 'wizard' && L.face === 'starstruck' && L.shirt === 'galaxyshirt' && L.pants === 'galaxypants' },
+  { id: 'santa', name: 'Santa Claus', fx: 'snowfall', effect: 'It snows on you wherever you go',
+    pieces: 'Santa Hat and Beard, Jolly face, Santa Coat, Santa Pants and Boots, Sack of Presents',
+    wear: { hat: 'santabeard', face: 'jolly', shirt: 'santacoat', pants: 'santapants', back: 'santasack', tshirt: 'none' },
+    has: (L) => L.hat === 'santabeard' && L.face === 'jolly' && L.shirt === 'santacoat' && L.pants === 'santapants' && L.back === 'santasack' },
 ];
+const flakeTex = tex(canvas(64, 64, (g) => { g.lineCap = 'round'; for (const [c, w] of [['#6fa8dc', 9], ['#ffffff', 5]]) { g.strokeStyle = c; g.lineWidth = w; for (let i = 0; i < 6; i++) { g.save(); g.translate(32, 32); g.rotate(i * Math.PI / 3); g.beginPath(); g.moveTo(0, 0); g.lineTo(0, -25); g.moveTo(-8, -20); g.lineTo(0, -13); g.lineTo(8, -20); g.stroke(); g.restore(); } } }));
 // each effect: how many sprites, their picture and color, where they appear (spawn) and how they move (step).
 // Sprite positions are in the character's own space: feet at y=0, the top of the head around y=5.2.
 const FX = {
@@ -4965,18 +5167,21 @@ const FX = {
   orbit: { n: 6, map: sparkleTex, color: 0xfff1a8, size: [0.32, 0.5], tw: 2.5,
     spawn(u, first, i) { if (first) u.a = i / this.n * Math.PI * 2; },
     step(u, dt, t) { u.a += dt * 1.4; u.x = Math.cos(u.a) * 1.4; u.z = Math.sin(u.a) * 1.4; u.y = 5.0 + Math.sin(t * 2 + u.ph) * 0.3; } },
+  snowfall: { n: 18, map: flakeTex, color: 0xffffff, size: [0.2, 0.36], tw: 1.6, solid: true,
+    spawn(u, first) { const a = Math.random() * 7, r = 0.5 + Math.random() * 1.5; u.x0 = Math.cos(a) * r; u.z = Math.sin(a) * r; u.x = u.x0; u.y = first ? Math.random() * 7.4 : 7.4; },
+    step(u, dt, t) { u.y -= dt * (1 + u.sp * 0.6); u.x = u.x0 + Math.sin(t * 1.7 + u.ph) * 0.25; if (u.y < 0.1) this.spawn(u); } },
 };
 function setOfLook(L) { return SETS.find(s => s.has(L)) || null; }
 // after a character's hat or clothes change: start, swap or stop its set effect
 function setFx(ch) {
   if (!ch.outfit) return;
-  const set = setOfLook({ ...ch.outfit, hat: ch.hatId || 'none' }), id = set ? set.id : '';
+  const set = setOfLook({ ...ch.outfit, hat: ch.hatId || 'none', back: ch.backId || 'none' }), id = set ? set.id : '';
   if ((ch.fx ? ch.fx.id : '') === id) return;
   if (ch.fx) { ch.root.remove(ch.fx.group); ch.fx = null; }
   if (!set) return;
   const kind = FX[set.fx], group = new THREE.Group(), sprites = [];
   for (let i = 0; i < kind.n; i++) {
-    const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: kind.map, color: kind.color, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, opacity: 0 }));
+    const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: kind.map, color: kind.color, transparent: true, depthWrite: false, blending: kind.solid ? THREE.NormalBlending : THREE.AdditiveBlending, opacity: 0 }));
     s.userData = { ph: Math.random() * 7, sp: 0.6 + Math.random() * 0.8, x: 0, y: 0, z: 0 };
     kind.spawn(s.userData, true, i); group.add(s); sprites.push(s);
   }
@@ -4998,7 +5203,7 @@ function animateFx(ch, dt, t) {
   for (const s of fx.sprites) {
     const u = s.userData; k0.step(u, dt, t);
     const k = 0.5 + 0.5 * Math.sin(t * u.sp * k0.tw + u.ph);
-    s.material.opacity = k * k;
+    s.material.opacity = k0.solid ? 0.95 : k * k;
     s.scale.setScalar(k0.size[0] + (k0.size[1] - k0.size[0]) * k);
     s.position.set(u.x, u.y, u.z);
   }
@@ -5386,12 +5591,17 @@ let look = (() => {
 })();
 // (only what you own gets saved: a hat picked up off the ground, or from the admin's /hat, is just borrowed for that game)
 function saveLook() { try { localStorage.setItem(LOOK_KEY, JSON.stringify(ownedLook(look))); } catch { } }
-/* Halloween limited items: the Pumpkin King set and its pieces leave the Catalog once October 31st
-   is over (the player's own clock). Anyone already wearing one keeps it. */
-const LIMITED_UNTIL = new Date(2026, 10, 1);   // midnight as November 1st begins
-const LIMITED = { hats: ['pumpkin'], faces: ['pumpkin'], tshirts: ['pumpkin'], shirts: ['harvesthoodie'], pants: ['pumpkinpants'], sets: ['pumpkin'] };
-const limitedOver = () => Date.now() >= LIMITED_UNTIL.getTime();
-const isLimited = (tab, id) => (LIMITED[tab] || []).includes(id);
+/* Holiday sets: they and their pieces leave the Catalog when their day (until) comes, by the player's own clock.
+   Anyone who has a piece keeps it. (backs are in the Accessories tab, so they count as hats here) */
+const LIMITED = [
+  { until: new Date(2026, 10, 1).getTime(), label: 'HALLOWEEN SET LEAVES IN', gone: 'gone October 31st!!', pic: 'pumpkin',
+    hats: ['pumpkin'], faces: ['pumpkin'], tshirts: ['pumpkin'], shirts: ['harvesthoodie'], pants: ['pumpkinpants'], sets: ['pumpkin'] },
+  { until: XMAS_UNTIL, label: 'CHRISTMAS SET LEAVES IN', gone: 'gone December 31st!!', pic: 'santahat',
+    hats: ['santahat', 'santabeard', 'santasack'], faces: ['jolly'], shirts: ['santacoat'], pants: ['santapants'], sets: ['santa'] },
+];
+const limitedBy = (tab, id) => LIMITED.find(e => (e[tab] || []).includes(id));
+const isLimited = (tab, id) => !!limitedBy(tab, id);
+const limitedOver = (tab, id) => { const e = limitedBy(tab, id); return !!e && Date.now() >= e.until; };
 /* Tix and Bux: PWN someone (knock them out) and you get Tix. Trade Tix for Bux in the Catalog, then spend Bux on
    hats, clothes and faces. Each player's own computer keeps their wallet and what they bought (localStorage). */
 const WALLET_KEY = 'blockburg-wallet', TIX_PER_PWN = 10, TIX_PER_BUX = 10;
@@ -5407,6 +5617,7 @@ function buxPrice(item) {
 function owns(slot, id) {
   if (slot === 'hat' && typeof id === 'string' && id.startsWith('bx:')) return !!parseBoxHat(id) && wallet.owned.includes('hat:' + id);
   const item = (BUYABLE[slot] || []).find(i => i.id === id);
+  if (item && item.prize) return wallet.owned.includes(slot + ':' + id);   // (you can only win it)
   return !item || item.admin || !buxPrice(item) || wallet.owned.includes(slot + ':' + id);
 }
 // the look with everything you don't own taken off (you go back to your own one, if you had one on before)
@@ -5534,6 +5745,7 @@ const POIS = [
   { name: 'the park', pos: new V3(-10, 0, 135) }, { name: 'the sword arena', pos: new V3(0, 0, -158) },
   { name: 'brick street', pos: new V3(170, 0, 0) }, { name: 'the mega obby', pos: new V3(-236, 0, 18) }, { name: 'the race track', pos: new V3(170, 0, 104) },
 ];
+if (xmasOn()) POIS.push({ name: 'the christmas tree', pos: new V3(XTREE.x + 13, 0, XTREE.z + 3) });
 const LINES = {
   ctfGrab: ['got ur flag!!', 'FLAG GET', 'cover me!!', 'running home!!', 'yoink'],
   ctfCap: ['SCORE!!', 'ez capture', 'gg we scored', 'another one!'],
@@ -9269,6 +9481,8 @@ function frame(now) {
     if (f.grav) f.mesh.scale.setScalar(1 - k * 0.7);
   }
 
+  if (!HEADLESS) xgiftTick(dt);
+
   // building
   updateDrag();
   hovered = null;
@@ -9412,7 +9626,7 @@ wearAcc(pvChar, 'none');
 const backThumbs = {};
 pvChar.root.visible = false;
 for (const b of BACKS) if (b.id !== 'none') {
-  const m = makeBack(b.id); m.rotation.z = -0.62; pvScene.add(m);
+  const m = makeBack(b.id); m.rotation.z = b.upright ? 0 : -0.62; pvScene.add(m);
   const box = new THREE.Box3().setFromObject(m), c = box.getCenter(new V3()), sz = box.getSize(new V3()).length();
   pvCam.position.copy(c).add(new V3(0.3, 0.25, 1).normalize().multiplyScalar(sz * 1.25)); pvCam.lookAt(c);
   pv.render(pvScene, pvCam); backThumbs[b.id] = pv.domElement.toDataURL();
@@ -9521,21 +9735,87 @@ const faceThumbs = Object.fromEntries(FACES.map(f => [f.id, canvas(128, 128, (g)
   const s = Math.min(100 / f.img.width, 100 / f.img.height), w = f.img.width * s, h = f.img.height * s;
   g.drawImage(f.img, 64 - w / 2, 64 - h / 2, w, h);
 }).toDataURL()]));
-const goneNote = (tab, id) => !isLimited(tab, id) ? '' : `<div class="gone">${limitedOver() ? 'Gone from the Catalog. You still have it!' : 'gone October 31st!!'}</div>`;
-// the countdown beside the logo: how long until the Halloween set leaves (and when it has, the countdown goes too)
+const goneNote = (tab, id) => !isLimited(tab, id) ? '' : `<div class="gone">${limitedOver(tab, id) ? 'Gone from the Catalog. You still have it!' : limitedBy(tab, id).gone}</div>`;
+// the countdown beside the logo: how long until the holiday set leaves (and when it has, the countdown goes too)
 function hwTick() {
   const el = $('hwTimer');
   if (!el) return;
-  const ms = LIMITED_UNTIL.getTime() - Date.now();
-  if (ms <= 0) { el.remove(); clearInterval(hwTick.iv); return; }
-  const img = el.querySelector('img');
-  if (!img.getAttribute('src') && typeof hatThumbs !== 'undefined' && hatThumbs.pumpkin) img.src = hatThumbs.pumpkin;
+  const set = LIMITED.find(e => Date.now() < e.until);
+  if (!set) { el.remove(); clearInterval(hwTick.iv); return; }
+  const ms = set.until - Date.now(), img = el.querySelector('img');
+  if (!img.getAttribute('src') && typeof hatThumbs !== 'undefined' && hatThumbs[set.pic]) img.src = hatThumbs[set.pic];
+  el.querySelector('.hw-t').textContent = set.label;
   const t = Math.floor(ms / 1000);
   el.querySelector('.hw-n').innerHTML = [[Math.floor(t / 86400), 'days'], [Math.floor(t / 3600) % 24, 'hours'], [Math.floor(t / 60) % 60, 'mins'], [t % 60, 'secs']]
     .map(([n, l]) => `<span><b>${String(n).padStart(2, '0')}</b><i>${l}</i></span>`).join('');
 }
 if (!HEADLESS) { $('hwTimer').onclick = () => showPage('catalog'); hwTick(); hwTick.iv = setInterval(hwTick, 1000); }
-const priceTag = (h) => h.admin ? h.price : !buxPrice(h) ? (h.id === 'none' ? '' : 'Free')
+/* ---- Christmas on the front page: snow falls on the title and piles up on the menu bar, and secret gifts fall with it.
+   Every 1 to 10 seconds there's a new one. Click it before it melts away: 30 Tix and 1 Bux, free! ---- */
+const SECRET_GIFT = { tix: 30, bux: 1, min: 1, max: 10 };
+function titleSnow() {
+  const top = document.querySelector('.s-top'), calm = matchMedia('(prefers-reduced-motion:reduce)').matches;   // (calm: people who asked for less movement get snow that lies still, and gifts that just appear)
+  const cv = top.insertBefore(Object.assign(document.createElement('canvas'), { className: 'snowCv' }), top.firstChild), g = cv.getContext('2d');
+  top.classList.add('xmas');
+  const STEP = 5, gifts = new Set(), wait = () => (SECRET_GIFT.min + Math.random() * (SECRET_GIFT.max - SECRET_GIFT.min)) * 1000;
+  let W = 0, H = 0, flakes = [], pile = [], last = performance.now(), next = wait();
+  const flake = (y) => ({ x: Math.random() * W, y, r: 1.1 + Math.random() * 2, v: 13 + Math.random() * 20, ph: Math.random() * 7 });
+  const pileAt = (x) => pile[Math.max(0, Math.min(pile.length - 1, Math.round(x / STEP)))] || 0;
+  const drop = () => {
+    const el = top.appendChild(Object.assign(document.createElement('button'), { className: 'sgift', type: 'button', title: 'A secret gift!', innerHTML: pxIcon('present', 22) }));
+    el.setAttribute('aria-label', 'Secret gift');
+    const s = { el, x: 6 + Math.random() * Math.max(10, W - 44), y: calm ? H - 30 : -26, v: 17 + Math.random() * 10, ph: Math.random() * 7, rest: 0 };
+    el.onclick = () => { gifts.delete(s); el.disabled = true; openSecretGift(el); el.remove(); };
+    gifts.add(s);
+  };
+  const step = (now) => {
+    requestAnimationFrame(step);
+    if (!xmasOn()) { if (cv.isConnected) { cv.remove(); gifts.forEach(s => s.el.remove()); gifts.clear(); top.classList.remove('xmas'); } return; }
+    if (siteOpen === false || document.hidden || !top.offsetParent) { last = now; return; }   // (in a game: the snow waits)
+    if (now - last < 32) return;
+    const dt = Math.min(0.1, (now - last) / 1000); last = now;
+    if (top.clientWidth !== W || top.clientHeight !== H) {
+      W = cv.width = top.clientWidth; H = cv.height = top.clientHeight;
+      pile = Array.from({ length: Math.ceil(W / STEP) + 1 }, (_, i) => 2.5 + Math.sin(i * 0.35) + Math.sin(i * 0.13 + 2) * 1.2);
+      flakes = Array.from({ length: Math.round(W / 13) }, () => flake(Math.random() * H));
+    }
+    g.clearRect(0, 0, W, H); g.fillStyle = '#fff';
+    for (const f of flakes) {
+      if (!calm) {
+        f.y += f.v * dt; f.x += Math.sin(now / 900 + f.ph) * 9 * dt;
+        const i = Math.max(0, Math.min(pile.length - 1, Math.round(f.x / STEP)));
+        if (f.y > H - pile[i]) {   // it lands: the pile grows a bit (up to a point), and smooths itself out
+          if (pile[i] < 9) { pile[i] += 0.5; const n = pile[i > 0 ? i - 1 : 1], m = pile[i < pile.length - 1 ? i + 1 : i - 1]; pile[i] = pile[i] * 0.6 + (n + m) * 0.2; }
+          Object.assign(f, flake(-4));
+        }
+      }
+      g.beginPath(); g.arc(f.x, f.y, f.r, 0, 7); g.fill();
+    }
+    g.beginPath(); g.moveTo(0, H); pile.forEach((h, i) => g.lineTo(i * STEP, H - h)); g.lineTo(W, H); g.closePath(); g.fill();
+    g.strokeStyle = 'rgba(120,165,215,.55)'; g.lineWidth = 1; g.beginPath(); pile.forEach((h, i) => g.lineTo(i * STEP, H - h)); g.stroke();
+    if ((next -= dt * 1000) <= 0) { next = wait(); if (gifts.size < 6) drop(); }
+    for (const s of gifts) {
+      const floor = H - 24 - pileAt(s.x + 12) * 0.6;
+      if (s.y < floor) s.y = Math.min(floor, s.y + s.v * dt); else if ((s.rest += dt) > 4) { s.el.remove(); gifts.delete(s); continue; }
+      s.el.style.opacity = s.rest > 3 ? Math.max(0, 4 - s.rest) : 1;
+      s.el.style.transform = `translate(${s.x + (s.rest ? 0 : Math.sin(now / 500 + s.ph) * 4)}px,${s.y}px) rotate(${s.rest ? 0 : Math.sin(now / 420 + s.ph) * 14}deg)`;
+    }
+  };
+  titleSnow.drop = drop;   // (for testing)
+  requestAnimationFrame(step);
+}
+function openSecretGift(el) {
+  const r = el.getBoundingClientRect(), top = document.querySelector('.s-top'), t = top.getBoundingClientRect();
+  audioInit(); wallet.bux += SECRET_GIFT.bux; earnTix(SECRET_GIFT.tix);   // (earnTix saves the wallet)
+  if (!$('p-catalog').classList.contains('hidden')) renderCatalog();
+  playWavs(['flashbulb'], 0.7); tixBurst(el, 3);
+  const pop = top.appendChild(Object.assign(document.createElement('div'), { className: 'sg-pop', innerHTML: `+${SECRET_GIFT.tix} ${pxIcon('tix', 13)} +${SECRET_GIFT.bux} ${pxIcon('bux', 13)}` }));
+  pop.style.left = Math.max(4, Math.min(t.width - 110, r.left - t.left - 34)) + 'px'; pop.style.top = Math.max(2, r.top - t.top - 14) + 'px';
+  setTimeout(() => pop.remove(), 1500);
+}
+if (!HEADLESS && xmasOn()) titleSnow();
+
+const priceTag = (h) => h.admin ? h.price : h.prize && !owns(h.slot, h.id) ? 'Not for sale' : !buxPrice(h) ? (h.id === 'none' ? '' : 'Free')
   : owns(h.slot, h.id) ? '&#10003; You own it' : `${pxIcon('bux', 12)} ${buxPrice(h)} Bux`;
 // the pieces of a set you still need to buy
 const setMissing = (st) => Object.entries(st.wear).filter(([slot, id]) => BUYABLE[slot] && !owns(slot, id));
@@ -9554,19 +9834,23 @@ $('walletBox').addEventListener('click', (e) => {
   else { payTix(n); wallet.bux += n; saveWallet(); showWallet(); walletNote = infTix ? `You traded ${n * TIX_PER_BUX} Tix for ${n} Bux! (You still have infinite Tix.)` : `You traded ${n * TIX_PER_BUX} Tix for ${n} Bux!`; tixBurst(b, n); playWavs(['flashbulb'], 1); award('trader', true); walletBadges(); }
   renderWallet();
 });
+// a holiday thing that left still shows for anyone who has it, and a prize only shows for whoever won it (or while you still can)
+const catalogHas = (tab, slot, i) => i.prize ? owns(slot, i.id) || xmasOn() : !limitedOver(tab, i.id) || look[slot] === i.id || wallet.owned.includes(slot + ':' + i.id);
 function renderCatalog() {
   renderWallet();
   const slot = LOOK_SLOT[catTab];
   const list = { hats: HATS, shirts: SHIRTS, pants: PANTS, tshirts: TSHIRTS, faces: FACES }[catTab]
-    .filter(i => (!i.admin || adminPriv) && (!isLimited(catTab, i.id) || !limitedOver() || look[slot] === i.id))
+    .filter(i => (!i.admin || adminPriv) && catalogHas(catTab, slot, i))
     .map(i => ({ ...i, slot }));
   // the Accessories tab: the hats, then the arm accessories (worn on top of a hat, in their own slot)
-  if (catTab === 'hats') list.push(...myBoxHats().map(id => ({ id, name: boxHatLabel(id), desc: parseBoxHat(id).def.desc, slot: 'hat', boxed: true })), ...BACKS.filter(b => b.id !== 'none').map(b => ({ ...b, slot: 'back' })), ...ACCS.filter(a => a.id !== 'none').map(a => ({ ...a, slot: 'acc' })));
+  if (catTab === 'hats') list.push(...myBoxHats().map(id => ({ id, name: boxHatLabel(id), desc: parseBoxHat(id).def.desc, slot: 'hat', boxed: true })), ...BACKS.filter(b => b.id !== 'none' && catalogHas('hats', 'back', b)).map(b => ({ ...b, slot: 'back' })), ...ACCS.filter(a => a.id !== 'none').map(a => ({ ...a, slot: 'acc' })));
+  const first = (h) => (h.id === 'none' ? 0 : isLimited(catTab, h.id) && !limitedOver(catTab, h.id) ? 1 : 2);   // (what's leaving soon goes first)
+  list.sort((a, b) => first(a) - first(b));
   const thumbs = catTab === 'hats' ? hatThumbs : catTab === 'faces' ? faceThumbs : clothThumbs[catTab];
   // whatever you're wearing gets a Take Off button under it (not faces: you always have one).
   // An arm accessory has a button for each arm instead of Wear (the one you're wearing it on is ticked).
   const takeOff = (h) => look[h.slot] === h.id && h.id !== 'none' && catTab !== 'faces' ? `<button class="s-btn" data-wear="none" data-slot="${h.slot}">Take Off</button>` : '';
-  const wearBtns = (h) => !owns(h.slot, h.id) ? `<div class="arms"><button class="s-btn buy" data-buy="${h.id}" data-slot="${h.slot}">Buy for ${buxPrice(h)} Bux</button></div>`
+  const wearBtns = (h) => h.prize && !owns(h.slot, h.id) ? `<div class="arms"><b>${h.prize}</b></div>` : !owns(h.slot, h.id) ? `<div class="arms"><button class="s-btn buy" data-buy="${h.id}" data-slot="${h.slot}">Buy for ${buxPrice(h)} Bux</button></div>`
     : h.slot === 'acc'
     ? `<div class="arms">${ARMS.map(([a, n]) => { const on = look.acc === h.id && (look.arm || 'right') === a; return `<button class="s-btn${on ? ' on' : ''}" data-wear="${h.id}" data-slot="acc" data-arm="${a}">${on ? '✓ ' : ''}${n}</button>`; }).join('')}${takeOff(h)}</div>`
     : `<div class="arms"><button class="s-btn" data-wear="${h.id}" data-slot="${h.slot}">${look[h.slot] === h.id ? 'Wearing' : (h.id === 'none' ? 'Take Off' : 'Wear')}</button>${takeOff(h)}</div>`;
@@ -9575,7 +9859,7 @@ function renderCatalog() {
     <div class="gt">${h.name}</div>${h.desc ? `<div class="ds">"${h.desc}"</div>` : ''}<div class="pr">${h.boxed ? `&#10003; From a ${boxOf(parseBoxHat(h.id).def).name}` : priceTag(h) || '&nbsp;'}</div>
     ${wearBtns(h)}${goneNote(catTab, h.id)}</div>`).join('');
   const on = setOfLook({ ...look, colors: normColors(look.colors) });
-  $('setList').innerHTML = SETS.filter(s => !isLimited('sets', s.id) || !limitedOver() || on === s).map(s => `<div class="hcard ${on === s ? 'on' : ''}"><img src="${hatThumbs[s.wear.hat]}" alt="">
+  $('setList').innerHTML = SETS.filter(s => !limitedOver('sets', s.id) || on === s || !setMissing(s).length).sort((a, b) => isLimited('sets', b.id) - isLimited('sets', a.id)).map(s => `<div class="hcard ${on === s ? 'on' : ''}"><img src="${hatThumbs[s.wear.hat]}" alt="">
     <div class="gt">${s.name}</div><div class="ds">${s.pieces}</div><div class="pr">${pxIcon('sparkle', 12)} ${s.effect}</div>
     <button class="s-btn${setCost(s) ? ' buy' : ''}" data-wearset="${s.id}">${on === s ? 'Wearing it!' : setCost(s) ? `Buy the Set for ${setCost(s)} Bux` : 'Wear the Set'}</button>${goneNote('sets', s.id)}</div>`).join('');
 }
@@ -10575,7 +10859,11 @@ $('shopWin').addEventListener('click', (e) => {
    The newest update is shown in big red text, and the newest BIG UPDATE is red too.
    The label next to it (BIG UPDATE / UPDATE / BUG FIX) is worked out from the number automatically. */
 const UPDATES = [
-  { date: '12/23/2026', ver: '4.7', top: 'DECALS! Stick pictures on your bricks, and send in your own', text: [
+  { date: '12/23/2026', ver: '4.7', top: 'MERRY CHRISTMAS! Santa set, a free present, secret gifts and DECALS', text: [
+    'CHRISTMAS IS HERE! Snow falls on the title at the top of the website, and secret gifts fall with it, a new one every 1 to 10 seconds. Click one before it melts away and you get 30 Tix and 1 Bux!',
+    'NEW SET: Santa Claus! A Santa Hat and Beard, the Jolly face, a Santa Coat, Santa Pants and Boots, and a Sack of Presents on your back. Wear all of it and it snows on you wherever you go. You can also get the Santa Hat without the beard. A countdown next to the logo shows how long is left: they are gone after December 31st!',
+    'FREE PRESENT: a big Christmas tree stands in Blockburg Classic. Walk up to the present with FREE PRESENT over it and it bursts open: 100 Tix and the Twinkle Antlers, with lights that change color and a glowing red nose. You can not buy them anywhere. Everybody gets their own present, online too.',
+    'Holiday things you own now stay in your Catalog after they leave, so you can take them off and put them on again whenever you want.',
     'DECALS, an idea by cooltinpot! Open Insert, press the new Decals button, pick a picture and click any side of a brick: the picture sticks to it and fills the whole side. Click it again to take it off.',
     'There are 33 to pick from: signs (Stop, Danger, Keep Out, Exit, VIP Only, TNT...), a Star, a Heart, Flames for your car, a Window, Cracks, Graffiti, six of the faces from the Catalog, and posters of pictures by cooltinpot.',
     'And some for winter: a Snowflake, a Snowman, a Winter Tree, and a Present Bow that turns any brick into a present!',
@@ -10798,7 +11086,8 @@ $('trailerList').addEventListener('click', (e) => {
 // one trailer at a time: starting one pauses the others
 $('trailerList').addEventListener('play', (e) => { document.querySelectorAll('#trailerList video').forEach(v => { if (v !== e.target) v.pause(); }); }, true);
 function startUpdates() {
-  if (limitedOver() && $('newsHalloween')) $('newsHalloween').remove();   // the Halloween items are gone, so is their news
+  if (!xmasOn()) $('newsXmas')?.remove();
+  if (limitedOver('sets', 'pumpkin') && $('newsHalloween')) $('newsHalloween').remove();   // the Halloween items are gone, so is their news
   $('newsBody').insertAdjacentHTML('afterbegin', `<p><span class="new">NEW!</span><b>v${escHtml(String(UPDATES[0].ver))}: ${escHtml(UPDATES[0].top)}</b> ${UPDATES[0].date}. See the Update Log below for everything that changed.</p>`);
   renderUpdates(); renderTrailers();
 }
@@ -13573,7 +13862,7 @@ window.__g = { makeHat, hatThumbs, openBoxShow, rollBox, BOX_HATS, RARITIES, box
   get currentPlace() { return currentPlace; }, get currentFile() { return currentFile; }, loadPlaces, get dragging() { return dragging; },
   award, playWavs, shop, enterShop, leaveShop, shopFrame, updateOutAlert, get wallet() { return wallet; }, badgeTick, spawnRocket, setAdmin, runCmd, get myBadges() { return myBadges; }, get audio() { return AC; },
   saveBaseplate, saveRoomPlace, mpPlaceOptions, weldPicked, trySit, get night() { return night; },
-  DECALS, ud, udShrink, newDecal, answerDecal, UD_PREFIX, stickDecal, decalStart, decalEnd, decalSpin, decalClick, decalAim, get decalPick() { return decalPick; }, snapBricksThumb, selection, hopperAct, undoRedo, openScriptEditor, closeScriptEditor, scEd, scThreads, fireScripts, setScripts, histOf, startDrag, stopDrag, insertPart, serialize, deserialize, get dragGroup() { return dragGroup; },
+  xgift, xmasModel, titleSnow, openSecretGift, SECRET_GIFT, SETS, XGIFT, makeBack, get look() { return look; }, refreshLook, DECALS, ud, udShrink, newDecal, answerDecal, UD_PREFIX, stickDecal, decalStart, decalEnd, decalSpin, decalClick, decalAim, get decalPick() { return decalPick; }, snapBricksThumb, selection, hopperAct, undoRedo, openScriptEditor, closeScriptEditor, scEd, scThreads, fireScripts, setScripts, histOf, startDrag, stopDrag, insertPart, serialize, deserialize, get dragGroup() { return dragGroup; },
   pickAt(x, y) { mouseNDC.set(x / innerWidth * 2 - 1, -(y / innerHeight) * 2 + 1); const h = pick(); return h && (h.object.userData.part ? 'part ' + h.object.userData.part.nid : h.object.userData.hum ? 'hum ' + h.object.userData.hum.name : 'other'); },
   tick(frames) { for (let i = 0; i < frames; i++) frame(last + 1000 / 60); } };
 requestAnimationFrame(loop);
