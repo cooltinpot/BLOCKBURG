@@ -101,6 +101,21 @@
   .sw{width:24px;height:24px;border:2px solid #555;cursor:pointer;box-sizing:border-box}
   .sw.sel{border:3px solid #000;outline:2px solid #fff}
   #palette{display:grid;grid-template-columns:repeat(9,24px);gap:3px}
+  #decalGrid{display:grid;grid-template-columns:repeat(5,1fr);gap:4px}
+  .dc-t{aspect-ratio:1;background:#eceae4;border:2px outset #fff;cursor:pointer;display:flex;align-items:center;justify-content:center;overflow:hidden;box-sizing:border-box;min-width:0}
+  .dc-t img{width:100%;height:100%;object-fit:contain;display:block}
+  .dc-t b{font-size:24px;color:#c4281c}
+  .dc-t.sel{border:3px solid #000;outline:2px solid #fff;background:#fff}
+  .dc-h{grid-column:1/-1;font-weight:bold;margin-top:4px}
+  #buyAsk .dn-pic{width:112px;height:112px;flex:0 0 auto;padding:0;cursor:pointer;border:2px inset #fff;font:11px Arial;color:#555;display:grid;place-items:center;overflow:hidden}
+  .dn-pic,.pl-thumb.ud-pic{background:repeating-conic-gradient(#fff 0 25%,#dcdcdc 0 50%) 0 0/16px 16px}
+  #buyAsk .dn-pic img{width:100%;height:100%;object-fit:contain;border:0;background:none}
+  .dn-pic span{background:#fff;padding:2px 5px}
+  #buyAsk .dn label{display:block;margin-top:8px}
+  #buyAsk .dn input[type=text],#dnName{width:100%;box-sizing:border-box;font:13px Arial;padding:3px 5px;border:2px inset #fff;margin-top:2px}
+  .dn-rule{padding:0 12px;font-size:11px;color:#444;line-height:1.4}
+  .dn-say{padding:6px 12px 0;min-height:15px;font-weight:bold;color:#b0201a;text-align:center}
+  .pl-thumb.ud-pic{width:132px;aspect-ratio:1;object-fit:contain;image-rendering:auto}
   #insertWin{left:8px;top:240px;width:296px}
   #insertWin .bd{display:flex;flex-direction:column;max-height:max(170px,calc(100vh - 290px));padding:6px 4px 8px 8px}
   #insSearch{font:12px Arial;padding:3px 5px;border:2px inset #fff;margin:0 4px 6px 0}
@@ -685,13 +700,16 @@
     <div class="ins-sec" data-sec="tools build"><h4>Tools</h4>
     <div class="row ins-item"><button class="b" id="undoBtn" title="Ctrl+Z">&#8630; Undo</button><button class="b" id="redoBtn" title="Ctrl+Y">&#8631; Redo</button>
       <button class="b" id="weldBtn" title="Stick the picked bricks together, so they move as one">&#128279; Weld</button><button class="b" id="unweldBtn" title="Unstick the picked bricks">Unweld</button></div>
-    <div class="row ins-item"><button class="b" id="scriptBtn" title="Snap blocks together into little scripts for a brick"><i data-px="script"></i> Script a brick</button></div>
+    <div class="row ins-item"><button class="b" id="scriptBtn" title="Snap blocks together into little scripts for a brick"><i data-px="script"></i> Script a brick</button><button class="b" id="decalBtn" title="Stick pictures on the sides of bricks"><i data-px="star"></i> Decals</button></div>
     <div class="row ins-item"><label><input type="checkbox" id="anchorChk" checked> Anchored</label>
       <label title="Stays anchored until something explodes next to it, then it gets blown loose"><input type="checkbox" id="destroyChk"> Destroyable</label>
       <label title="Wooden planks, with wooden pegs for studs"><input type="checkbox" id="woodChk"> Wood</label></div>
     <div class="row ins-item">Custom size: <input type="number" id="cx" value="6" min="0.2" max="64" step="0.2">x<input type="number" id="cy" value="1.2" min="0.2" max="64" step="0.2">x<input type="number" id="cz" value="4" min="0.2" max="64" step="0.2"><button class="b" id="customBtn">Add</button></div></div>
     <div class="ins-sec" data-sec="colors brickcolor paint"><h4>BrickColor: <span id="colorName"></span></h4>
     <div id="palette"></div></div>
+    <div class="ins-sec" id="decalSec" data-sec="decals pictures stickers"><h4>Decals: <span id="decalName"></span></h4>
+    <div id="decalGrid"></div>
+    <div class="row ins-item" data-n="turn decal add your own make upload"><button class="b" id="decalTurnBtn" title="Turn the picture a quarter (R)">&#8635; Turn</button><button class="b" id="decalNewBtn" title="Send in your own picture. The admin checks it first"><i data-px="tix" data-size="12"></i> Add your own (10 Tix)</button></div></div>
     <div class="ins-sec" data-sec="place save load"><h4>Place</h4>
     <div class="row ins-item"><button class="b" id="saveBtn">Save</button><button class="b" id="loadBtn">Load</button><button class="b" id="clearBtn">Clear All</button><button class="b" id="defaultBtn">Default</button></div>
     <div class="row ins-item"><button class="b" id="postBtn" title="Send your Baseplate build to the admin, to show up in Games"><i data-px="post"></i> Post to Games</button></div></div>
@@ -775,6 +793,7 @@
       <tr><td>Shift</td><td>Shift lock (camera follows the mouse)</td></tr>
       <tr><td>Ctrl+Z / Ctrl+Y</td><td>Undo / redo your building</td></tr>
       <tr><td>Script a brick</td><td>In Insert: snap blocks together so a brick does things when it's touched or clicked</td></tr>
+      <tr><td>Decals</td><td>In Insert: pick a picture, then click the side of a brick to stick it on. R turns it, clicking it again takes it off</td></tr>
       <tr><td>Shift+click</td><td>Pick several bricks (or drag a box on empty space), then use a tool on one to do them all. Del deletes them</td></tr>
       <tr><td>Scroll / I O</td><td>Zoom (all the way in = first person)</td></tr>
       <tr><td>1 – 0</td><td>Pick a tool (again to put it away)</td></tr>
@@ -1727,11 +1746,12 @@ function makePart(o) {
   if (p.spawn) spawns.add(p);
   p.scripts = cleanScripts(o.scripts); if (p.scripts) scripted.add(p);
   if (o.hidden) { p.hidden = true; mesh.visible = false; }
-  p.sign = cleanSign(o.sign);
+  p.sign = cleanSign(o.sign); p.decals = cleanDecals(o.decals, shape);
   body.userData = { part: p }; mesh.userData.part = p;
   mesh.position.copy(body.position); mesh.quaternion.copy(body.quaternion);
   mesh.castShadow = size[0] < 500; mesh.receiveShadow = true;   // (the giant baseplate only catches shadows)
   if (p.sign || p.neon || p.open || p.spawn) partLook(p);
+  if (p.decals) decalLook(p);
   world.addBody(body); scene.add(mesh); parts.push(p); pickables.push(mesh);
   if (o.sleep && !anchored) body.sleep();
   // every part has a network id so host and clients agree on which brick is which
@@ -1742,6 +1762,20 @@ function makePart(o) {
   netEv(['pc', p.nid, serialize(p), p.locked, p.startAsleep]);
   return p;
 }
+// decals on a brick: [[side, decal id, quarter turns], ...], at most one on each side. Only real sides count, and only
+// decals from the DECALS list or ids of players' decals (UD_ID; their pictures only show once the admin approved them).
+const UD_ID = /^u:[a-z0-9]{8,24}$/;
+const DECAL_FACES = { box: 6, ball: 6, cyl: 6, wedge: 5, cwedge: 5, truss: 0 };
+function cleanDecals(list, shape) {
+  if (!Array.isArray(list) || !list.length) return null;
+  const out = [], sides = DECAL_FACES[shape] || 0;
+  for (const d of list.slice(0, 12)) {
+    if (!Array.isArray(d)) continue;
+    const [f, id, r] = d;
+    if (Number.isInteger(f) && f >= 0 && f < sides && !out.some(o => o[0] === f) && typeof id === 'string' && (DECALS.some(x => x.id === id) || UD_ID.test(id))) out.push([f, id, (r | 0) & 3]);
+  }
+  return out.length ? out : null;
+}
 // a limit on bricks per game (the place's own included), so nobody can bury the server, or their own computer, in them
 const BRICK_CAP = HEADLESS ? 2500 : 4000;
 const BRICKS_FULL = `This game has the most bricks it can hold (${BRICK_CAP}). Delete some to build more!`;
@@ -1751,7 +1785,7 @@ function tell(who, text) { if (!who || who === player) sysChat(text); else if (w
 const tellFull = (who) => tell(who, BRICKS_FULL);
 function removePart(p) {
   if (p.weld) weldJoin(p, null);   // (the rest of its group stays welded)
-  world.removeBody(p.body); scene.remove(p.mesh);
+  world.removeBody(p.body); scene.remove(p.mesh); decalGone(p);
   parts.splice(parts.indexOf(p), 1); pickables.splice(pickables.indexOf(p.mesh), 1);
   partsByNid.delete(p.nid); net.xfTargets.delete(p);
   if (hovered === p) hovered = null;
@@ -1820,9 +1854,9 @@ function partSpeedSq(p) {
 }
 const serialize = (p) => ({ s: p.shape, z: p.size, p: p.body.position.toArray().map(n => +n.toFixed(3)),
   q: p.body.quaternion.toArray().map(n => +n.toFixed(4)), c: p.color, t: p.trans, a: p.anchored, k: p.kill, w: p.win, b: p.bouncy, m: p.mass, x: p.destroy,
-  sc: p.scripts || undefined, v: p.hidden ? 1 : undefined, sg: p.sign || undefined,
+  sc: p.scripts || undefined, v: p.hidden ? 1 : undefined, sg: p.sign || undefined, dc: p.decals || undefined,
   wd: p.weld || undefined, st: p.seat || undefined, wh: p.wheel ? 1 : undefined, sp: p.spawn ? 1 : undefined, bt: p.btn ? 1 : undefined, dr: p.door ? 1 : undefined, n: p.neon ? 1 : undefined, op: p.open ? 1 : undefined, wo: p.wood ? 1 : undefined });
-const deserialize = (d, extra = {}) => makePart({ shape: d.s, size: d.z, pos: d.p, quat: d.q, color: d.c, trans: d.t, anchored: d.a, kill: d.k, win: d.w, bouncy: d.b, mass: d.m, destroy: d.x, scripts: d.sc, hidden: d.v, sign: d.sg,
+const deserialize = (d, extra = {}) => makePart({ shape: d.s, size: d.z, pos: d.p, quat: d.q, color: d.c, trans: d.t, anchored: d.a, kill: d.k, win: d.w, bouncy: d.b, mass: d.m, destroy: d.x, scripts: d.sc, hidden: d.v, sign: d.sg, decals: d.dc,
   weld: d.wd, seat: d.st, wheel: d.wh, spawn: d.sp, btn: d.bt, door: d.dr, neon: d.n, open: d.op, wood: d.wo, ...extra });
 
 /* ---- the place ---- */
@@ -4335,6 +4369,273 @@ SQUARES_IMG.src = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAIAAAACACAYAAAD
 await imgReady(SQUARES_IMG);
 // the squares in the picture are see-through, so the torso color shows through them
 TSHIRTS.push({ id: 'squares', name: 'SQUARES', price: 'Free', desc: 'You are in a square game, might as well match it right?', img: SQUARES_IMG, full: true });
+
+/* ================= DECALS =================
+   cooltinpot's idea: pictures you stick on the sides of bricks (Insert -> Decals). A decal fills the whole side.
+   Each one is art (drawn here, 256 x 256, see-through where nothing is drawn), img (a picture that's already in the
+   game, kept in its own shape) or url (a poster, edge to edge). To add one, put it in this list: that's all.
+   Players can send in their own too (see "decals made by players"), but only ones the admin approved ever show up,
+   so nobody can put just any picture in someone's game. */
+const dcPath = (g, pts) => { g.beginPath(); pts.forEach(([x, y], i) => (i ? g.lineTo(x, y) : g.moveTo(x, y))); g.closePath(); };
+const dcRing = (n, R, turn = 0, x = 128, y = 128) => Array.from({ length: n }, (_, i) => [x + Math.cos(turn + i / n * Math.PI * 2) * R, y + Math.sin(turn + i / n * Math.PI * 2) * R]);
+function dcText(g, t, x, y, px, fill, edge, lw = 10, maxW = 236) {
+  g.font = `900 ${px}px Arial`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineJoin = 'round';
+  if (edge) { g.strokeStyle = edge; g.lineWidth = lw; g.strokeText(t, x, y, maxW); }
+  g.fillStyle = fill; g.fillText(t, x, y, maxW);
+}
+const DECALS = [
+  // ---- signs
+  { id: 'arrow', name: 'Arrow', find: 'sign way', art: (g) => {
+    dcPath(g, [[16, 92], [134, 92], [134, 36], [242, 128], [134, 220], [134, 164], [16, 164]]);
+    g.lineJoin = 'round'; g.lineWidth = 22; g.strokeStyle = '#1b1b1b'; g.stroke(); g.fillStyle = '#f5cd30'; g.fill();
+    g.fillStyle = 'rgba(255,255,255,.35)'; g.fillRect(20, 98, 112, 14);
+  } },
+  { id: 'stop', name: 'Stop Sign', find: 'sign red', art: (g) => {
+    dcPath(g, dcRing(8, 124, Math.PI / 8)); g.fillStyle = '#fff'; g.fill();
+    dcPath(g, dcRing(8, 112, Math.PI / 8)); g.fillStyle = '#c4281c'; g.fill();
+    dcText(g, 'STOP', 128, 132, 76, '#fff');
+  } },
+  { id: 'danger', name: 'Danger', find: 'sign warning electric', art: (g) => {
+    g.lineJoin = 'round'; dcPath(g, [[128, 26], [238, 222], [18, 222]]);
+    g.lineWidth = 32; g.strokeStyle = '#1b1b1b'; g.stroke(); g.lineWidth = 12; g.strokeStyle = '#f5cd30'; g.stroke(); g.fillStyle = '#f5cd30'; g.fill();
+    dcPath(g, [[146, 74], [92, 156], [124, 156], [110, 212], [166, 130], [134, 130]]); g.fillStyle = '#1b1b1b'; g.fill();
+  } },
+  { id: 'keepout', name: 'Keep Out', find: 'sign wood', art: (g) => {
+    const r = rng(5); g.translate(128, 128); g.rotate(-0.05); g.translate(-128, -128);
+    [[14, 52, 228], [20, 134, 220]].forEach(([x, y, w]) => {
+      g.fillStyle = '#5a3a1e'; g.fillRect(x - 4, y - 4, w + 8, 78); g.fillStyle = '#a8723c'; g.fillRect(x, y, w, 70);
+      g.strokeStyle = 'rgba(70,40,15,.45)'; g.lineWidth = 2;
+      for (let i = 0; i < 7; i++) { const yy = y + 6 + r() * 58; g.beginPath(); g.moveTo(x + 4, yy); g.bezierCurveTo(x + 70, yy - 5, x + 150, yy + 6, x + w - 4, yy); g.stroke(); }
+      g.fillStyle = '#c9cdd2'; for (const nx of [x + 10, x + w - 10]) { g.beginPath(); g.arc(nx, y + 35, 4.5, 0, 7); g.fill(); }
+    });
+    dcText(g, 'KEEP', 128, 89, 62, '#fff', '#3a2412', 8, 190); dcText(g, 'OUT!', 128, 171, 62, '#ff4a3a', '#3a2412', 8, 190);
+  } },
+  { id: 'exit', name: 'Exit', find: 'sign door green', art: (g) => {
+    g.fillStyle = '#fff'; g.beginPath(); g.roundRect(6, 62, 244, 132, 16); g.fill();
+    g.fillStyle = '#1f7a35'; g.beginPath(); g.roundRect(14, 70, 228, 116, 11); g.fill();
+    dcText(g, 'EXIT', 100, 131, 70, '#fff', null, 0, 150);
+    dcPath(g, [[182, 118], [204, 118], [204, 98], [234, 128], [204, 158], [204, 138], [182, 138]]); g.fillStyle = '#fff'; g.fill();
+  } },
+  { id: 'vip', name: 'VIP Only', find: 'sign gold', art: (g) => {
+    g.fillStyle = '#d4a32b'; g.beginPath(); g.roundRect(8, 30, 240, 196, 22); g.fill();
+    g.fillStyle = '#1b1b2e'; g.beginPath(); g.roundRect(18, 40, 220, 176, 15); g.fill();
+    const gr = g.createLinearGradient(0, 60, 0, 150); gr.addColorStop(0, '#fff3b0'); gr.addColorStop(1, '#e0a010');
+    dcText(g, 'VIP', 128, 106, 98, gr); dcText(g, '★ ONLY ★', 128, 182, 36, '#f5cd30', null, 0, 200);
+  } },
+  { id: 'what', name: 'Mystery', find: 'question mark sign', art: (g) => {
+    g.fillStyle = '#6b3fa0'; g.beginPath(); g.arc(128, 128, 120, 0, 7); g.fill();
+    g.strokeStyle = '#c9a6f5'; g.lineWidth = 10; g.beginPath(); g.arc(128, 128, 106, 0, 7); g.stroke();
+    dcText(g, '?', 128, 136, 180, '#fff', '#3b1d63', 16);
+  } },
+  { id: 'tnt', name: 'TNT', find: 'boom bomb explode', art: (g) => {
+    g.fillStyle = '#f2f3f3'; g.fillRect(0, 74, 256, 108); g.fillStyle = '#1b1b1b'; g.fillRect(0, 70, 256, 8); g.fillRect(0, 178, 256, 8);
+    dcText(g, 'TNT', 128, 132, 104, '#1b1b1b');
+  } },
+  // ---- fun
+  { id: 'star', name: 'Star', find: 'gold', art: (g) => {
+    const o = dcRing(5, 116, -Math.PI / 2, 128, 136), n = dcRing(5, 50, -Math.PI / 2 + Math.PI / 5, 128, 136);
+    dcPath(g, o.flatMap((p, i) => [p, n[i]])); g.lineJoin = 'round'; g.lineWidth = 16; g.strokeStyle = '#8a5a00'; g.stroke();
+    const gr = g.createLinearGradient(0, 20, 0, 230); gr.addColorStop(0, '#fff08a'); gr.addColorStop(1, '#f5a800'); g.fillStyle = gr; g.fill();
+  } },
+  { id: 'heart', name: 'Heart', find: 'love red', art: (g) => {
+    g.beginPath(); g.moveTo(128, 230); g.bezierCurveTo(-40, 120, 30, -10, 128, 66); g.bezierCurveTo(226, -10, 296, 120, 128, 230); g.closePath();
+    g.lineJoin = 'round'; g.lineWidth = 14; g.strokeStyle = '#7a0d10'; g.stroke(); g.fillStyle = '#e2231a'; g.fill();
+    g.fillStyle = 'rgba(255,255,255,.55)'; g.beginPath(); g.ellipse(76, 82, 22, 13, -0.7, 0, 7); g.fill();
+  } },
+  { id: 'target', name: 'Target', find: 'bullseye aim', art: (g) => {
+    [[122, '#c4281c'], [96, '#fff'], [70, '#c4281c'], [44, '#fff'], [20, '#c4281c']].forEach(([r, c]) => { g.fillStyle = c; g.beginPath(); g.arc(128, 128, r, 0, 7); g.fill(); });
+  } },
+  { id: 'checkers', name: 'Checkers', find: 'race finish black white', art: (g) => {
+    for (let y = 0; y < 8; y++) for (let x = 0; x < 8; x++) { g.fillStyle = (x + y) % 2 ? '#fff' : '#161616'; g.fillRect(x * 32, y * 32, 32, 32); }
+  } },
+  { id: 'flames', name: 'Flames', find: 'fire car hot', art: (g) => {
+    const fl = (k, c) => {   // licks of fire up from the bottom edge
+      g.fillStyle = c; g.beginPath(); g.moveTo(0, 256);
+      [[0, 110], [44, 40], [92, 120], [134, 14], [178, 118], [218, 56], [256, 120]].forEach(([x, y], i, a) => {
+        const yy = 256 - (256 - y) * k; if (!i) { g.lineTo(x, yy); return; }
+        const [px, py] = a[i - 1], pyy = 256 - (256 - py) * k, tip = i % 2;
+        g.bezierCurveTo(px + (tip ? 6 : 26), pyy + (tip ? 70 : 46) * k, x - (tip ? 26 : 6), yy + (tip ? 46 : 70) * k, x, yy);
+      });
+      g.lineTo(256, 256); g.closePath(); g.fill();
+    };
+    fl(1, '#c4281c'); fl(0.76, '#ff8a1a'); fl(0.5, '#ffd93b');
+  } },
+  { id: 'window', name: 'Window', find: 'house glass', art: (g) => {
+    g.fillStyle = '#f2f3f3'; g.fillRect(12, 12, 232, 232); g.fillStyle = '#8d9299'; g.fillRect(12, 232, 232, 12);
+    for (const x of [28, 134]) for (const y of [28, 130]) {
+      const gr = g.createLinearGradient(x, y, x + 94, y + 94); gr.addColorStop(0, '#bfe6ff'); gr.addColorStop(1, '#5aa6dc');
+      g.fillStyle = gr; g.fillRect(x, y, 94, 94);
+      g.fillStyle = 'rgba(255,255,255,.5)'; dcPath(g, [[x + 12, y + 60], [x + 60, y + 12], [x + 78, y + 12], [x + 12, y + 78]]); g.fill();
+    }
+  } },
+  { id: 'cracks', name: 'Cracks', find: 'broken old', art: (g) => {
+    const r = rng(12); g.lineCap = 'round'; g.lineJoin = 'round';
+    const crack = (x, y, a, len, w) => {
+      g.beginPath(); g.moveTo(x, y);
+      const kids = [];
+      for (let i = 0; i < len; i++) { const t = a + (r() - 0.5) * 1.5; x += Math.cos(t) * 19; y += Math.sin(t) * 19; g.lineTo(x, y); if (w > 4 && i % 2) kids.push([x, y, a + (r() < 0.5 ? 0.8 : -0.8)]); }
+      g.lineWidth = w; g.strokeStyle = '#161616'; g.stroke();
+      kids.forEach(k => crack(...k, 3, w * 0.5));
+    };
+    for (let i = 0; i < 6; i++) crack(128, 124, i / 6 * Math.PI * 2 + r() * 0.5, 6, 7);
+  } },
+  { id: 'paw', name: 'Paw Print', find: 'cat dog animal', art: (g) => {
+    g.fillStyle = '#3a2a1e'; g.beginPath(); g.moveTo(128, 122); g.bezierCurveTo(178, 122, 216, 190, 188, 218); g.bezierCurveTo(166, 236, 146, 216, 128, 216); g.bezierCurveTo(110, 216, 90, 236, 68, 218); g.bezierCurveTo(40, 190, 78, 122, 128, 122); g.fill();
+    [[42, 112, -0.5], [94, 58, -0.15], [162, 58, 0.15], [214, 112, 0.5]].forEach(([x, y, a]) => { g.beginPath(); g.ellipse(x, y, 25, 35, a, 0, 7); g.fill(); });
+  } },
+  { id: 'tag', name: 'Graffiti', find: 'blockburg spray paint wall', art: (g) => {
+    const r = rng(8), gr = g.createLinearGradient(0, 70, 0, 190); gr.addColorStop(0, '#ff5fc8'); gr.addColorStop(0.5, '#ffb02e'); gr.addColorStop(1, '#3fd0ff');
+    g.save(); g.translate(128, 130); g.rotate(-0.14); g.transform(1, 0, -0.2, 1, 0, 0);
+    dcText(g, 'BLOCK', 0, -36, 78, gr, '#161616', 20, 226); dcText(g, 'BURG!', 6, 38, 78, gr, '#161616', 20, 226); g.restore();
+    g.fillStyle = '#161616'; for (let i = 0; i < 26; i++) { g.beginPath(); g.arc(16 + r() * 224, 200 + r() * 40, 1 + r() * 3, 0, 7); g.fill(); }
+    for (const [x, y, h] of [[66, 176, 46], [150, 172, 60], [204, 160, 38]]) { g.fillRect(x, y, 5, h); g.beginPath(); g.arc(x + 2.5, y + h, 4.5, 0, 7); g.fill(); }
+  } },
+  // ---- winter
+  { id: 'snowflake', name: 'Snowflake', find: 'winter snow christmas ice', art: (g) => {
+    g.lineCap = 'round';
+    for (const [w, c] of [[24, '#1f6fae'], [12, '#eaf8ff']]) {
+      g.lineWidth = w; g.strokeStyle = c;
+      for (let i = 0; i < 6; i++) {
+        g.save(); g.translate(128, 128); g.rotate(i * Math.PI / 3); g.beginPath(); g.moveTo(0, 0); g.lineTo(0, -108);
+        for (const [y, l] of [[-48, 26], [-78, 24]]) { g.moveTo(-l, y - l * 0.8); g.lineTo(0, y); g.lineTo(l, y - l * 0.8); }
+        g.stroke(); g.restore();
+      }
+    }
+  } },
+  { id: 'tree', name: 'Winter Tree', find: 'christmas holiday', art: (g) => {
+    g.fillStyle = '#6b4426'; g.fillRect(110, 212, 36, 36);
+    [[214, 112, 116], [160, 92, 74], [106, 68, 34]].forEach(([y, w, top], i) => {
+      dcPath(g, [[128, top], [128 + w, y], [128 - w, y]]); g.fillStyle = ['#1f6f2f', '#27863a', '#2f9d46'][i]; g.fill();
+      g.fillStyle = '#fff'; g.beginPath(); for (let k = 0; k < 7; k++) g.arc(128 - w + 8 + k * (w * 2 - 16) / 6, y - 1, 9, 0, 7); g.fill();
+    });
+    [[92, 188, '#e2231a'], [156, 184, '#ffd93b'], [126, 196, '#3fa0ff'], [110, 142, '#ffd93b'], [150, 138, '#e2231a'], [126, 92, '#3fa0ff']].forEach(([x, y, c]) => { g.fillStyle = c; g.beginPath(); g.arc(x, y, 9, 0, 7); g.fill(); });
+    const o = dcRing(5, 28, -Math.PI / 2, 128, 32), n = dcRing(5, 12, -Math.PI / 2 + Math.PI / 5, 128, 32);
+    dcPath(g, o.flatMap((p, i) => [p, n[i]])); g.fillStyle = '#ffd93b'; g.fill(); g.lineWidth = 3; g.strokeStyle = '#a87400'; g.stroke();
+  } },
+  { id: 'present', name: 'Present Bow', find: 'gift christmas holiday ribbon birthday', art: (g) => {   // (see-through: any brick turns into a present)
+    g.fillStyle = '#b8141a'; g.fillRect(104, 0, 48, 256); g.fillRect(0, 104, 256, 48);
+    g.fillStyle = '#e8343a'; g.fillRect(112, 0, 32, 256); g.fillRect(0, 112, 256, 32);
+    for (const s of [-1, 1]) {
+      g.save(); g.translate(128, 128); g.scale(s, 1);
+      g.beginPath(); g.moveTo(0, 0); g.bezierCurveTo(30, -84, 104, -78, 96, -24); g.bezierCurveTo(90, 16, 40, 12, 0, 0); g.fillStyle = '#ff5358'; g.fill(); g.lineWidth = 6; g.strokeStyle = '#8f0d12'; g.stroke();
+      g.beginPath(); g.moveTo(0, 0); g.lineTo(46, 74); g.lineTo(58, 50); g.lineTo(82, 56); g.closePath(); g.fillStyle = '#e8343a'; g.fill(); g.stroke(); g.restore();
+    }
+    g.fillStyle = '#ff5358'; g.beginPath(); g.arc(128, 128, 20, 0, 7); g.fill(); g.lineWidth = 6; g.strokeStyle = '#8f0d12'; g.stroke();
+  } },
+  { id: 'snowman', name: 'Snowman', find: 'winter christmas', art: (g) => {
+    g.lineWidth = 6; g.strokeStyle = '#7fa6bf'; g.fillStyle = '#fff';
+    for (const [y, r] of [[186, 62], [98, 46]]) { g.beginPath(); g.arc(128, y, r, 0, 7); g.fill(); g.stroke(); }
+    g.fillStyle = '#c4281c'; g.beginPath(); g.roundRect(86, 128, 84, 18, 8); g.fill(); g.fillRect(150, 134, 18, 46);
+    g.fillStyle = '#161616'; g.fillRect(76, 52, 104, 12); g.fillRect(94, 6, 68, 50); g.fillStyle = '#c4281c'; g.fillRect(94, 42, 68, 10);
+    g.fillStyle = '#161616'; for (const [x, y, r] of [[112, 90, 6], [144, 90, 6], [128, 176, 6], [128, 202, 6], [106, 112, 3], [117, 117, 3], [139, 117, 3], [150, 112, 3]]) { g.beginPath(); g.arc(x, y, r, 0, 7); g.fill(); }
+    dcPath(g, [[128, 96], [128, 108], [168, 106]]); g.fillStyle = '#ff8a1a'; g.fill();
+  } },
+  // ---- faces (the same ones people wear)
+  { id: 'f-smile', name: 'Smile', find: 'face happy', img: FACE_IMG },
+  { id: 'f-epical', name: 'EPICAL!', find: 'face', img: EPICAL_IMG },
+  { id: 'f-questioned', name: 'Questioned', find: 'face', img: QUESTIONED_IMG },
+  { id: 'f-angry', name: 'Angry', find: 'face mad', img: ANGRY_IMG },
+  { id: 'f-cool', name: 'Cool Shades', find: 'face sunglasses', img: COOL_IMG },
+  { id: 'f-fierce', name: 'Fierce', find: 'face fire', img: FIERCE_IMG },
+  // ---- cooltinpot's own pictures
+  { id: 'stayfrosty', name: 'Stay Frosty', find: 'ice cube cooltinpot', img: STAYFROSTY_IMG },
+  { id: 'rocket', name: 'The Rocket', find: 'space cooltinpot', img: ROCKETSURVIVOR_IMG },
+  { id: 'squares', name: 'SQUARES', find: 'cooltinpot', img: SQUARES_IMG, full: true },
+  { id: 'p-street', name: 'Poster: The Street', find: 'cooltinpot picture', url: 'loading-street.jpg' },
+  { id: 'p-house', name: 'Poster: The House', find: 'cooltinpot picture', url: 'loading-house.jpg' },
+  { id: 'p-hey', name: 'Poster: hey!', find: 'cooltinpot picture', url: 'loading-hey.jpg' },
+];
+// players' decals: what was sent in, the admin's answers, and the approved ones ('u:' + id -> { id, name, by, url })
+const ud = { subs: new Map(), answers: new Map(), live: new Map(), gridT: 0 };
+const decalDef = (id) => DECALS.find(d => d.id === id) || ud.live.get(id);
+// a decal's picture on a square canvas (for its texture, and small for the Insert window)
+function decalCanvas(D, size = 256) {
+  return canvas(size, size, (g) => {
+    g.scale(size / 256, size / 256);
+    if (D.art) { D.art(g); return; }
+    const i = D.img, s = Math.min(D.full ? 256 / i.width : 216 / i.width, D.full ? 256 / i.height : 216 / i.height);
+    g.imageSmoothingEnabled = i.width > 90; g.drawImage(i, 128 - i.width * s / 2, 128 - i.height * s / 2, i.width * s, i.height * s);
+  });
+}
+const decalMats = {};
+function decalTex(id) {
+  const D = decalDef(id);
+  if (!D.url) return tex(decalCanvas(D));
+  const t = new THREE.TextureLoader().load(D.url); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = renderer.capabilities.getMaxAnisotropy();
+  return t;
+}
+// (cut out instead of see-through, so decals look right on glass, behind glass and in front of each other;
+// polygonOffset keeps them from flickering against the brick when you're far away)
+function decalMat(id) {
+  return decalMats[id] || (decalMats[id] = phong({ map: decalTex(id), alphaTest: 0.4, alphaToCoverage: true, specular: 0x222222, shininess: 30,
+    polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }, false));
+}
+// the sides a decal can go on, in the same order as a brick's materials: right, left, top, bottom, front, back.
+// Each one: which way it faces (N), and which way is right (U) and up (V) when you look at it.
+const DC_SIDES = [[[1, 0, 0], [0, 0, -1], [0, 1, 0]], [[-1, 0, 0], [0, 0, 1], [0, 1, 0]], [[0, 1, 0], [1, 0, 0], [0, 0, -1]],
+  [[0, -1, 0], [1, 0, 0], [0, 0, 1]], [[0, 0, 1], [1, 0, 0], [0, 1, 0]], [[0, 0, -1], [-1, 0, 0], [0, 1, 0]]].map(s => s.map(v => new V3(...v)));
+// ...and a wedge's own sides (they lean, so they're worked out from its shape)
+function wedgeSides(shape, size) {
+  const { verts, faces } = polyOf(shape, size), P = verts.map(v => new V3(...v));
+  return faces.map(f => {
+    const N = P[f[1]].clone().sub(P[f[0]]).cross(P[f[2]].clone().sub(P[f[0]])).normalize();
+    const V = Math.abs(N.y) > 0.99 ? new V3(0, 0, -Math.sign(N.y)) : new V3(0, 1, 0).addScaledVector(N, -N.y).normalize();
+    return [N, V.clone().cross(N), V, f.map(i => P[i])];
+  });
+}
+const decalSides = (p) => p.shape === 'wedge' || p.shape === 'cwedge' ? wedgeSides(p.shape, p.size) : DC_SIDES;
+// the shape of one decal: a thin sheet lying right on side f of the brick, its picture turned r quarter turns
+function decalGeo(p, f, r) {
+  const pos = [], nor = [], uv = [], idx = [], OUT = 0.012, [w, h, d] = p.size, [N, U, V, poly] = decalSides(p)[f];
+  const add = (P, n, a, b) => { pos.push(P.x, P.y, P.z); nor.push(n.x, n.y, n.z); uv.push(...[[a, b], [1 - b, a], [1 - a, 1 - b], [b, 1 - a]][r]); };
+  const sheet = (nu, nv, at) => {
+    for (let j = 0; j <= nv; j++) for (let i = 0; i <= nu; i++) { const a = i / nu, b = j / nv; add(...at(a, b), a, b); }
+    for (let j = 0; j < nv; j++) for (let i = 0; i < nu; i++) { const k = j * (nu + 1) + i; idx.push(k, k + 1, k + nu + 2, k, k + nu + 2, k + nu + 1); }
+  };
+  if (poly) {
+    const us = poly.map(P => P.dot(U)), vs = poly.map(P => P.dot(V)), u0 = Math.min(...us), v0 = Math.min(...vs), uw = Math.max(...us) - u0, vh = Math.max(...vs) - v0;
+    poly.forEach((P, i) => add(P.clone().addScaledVector(N, OUT), N, (us[i] - u0) / uw, (vs[i] - v0) / vh));
+    for (let i = 1; i < poly.length - 1; i++) idx.push(0, i, i + 1);
+  } else if (p.shape === 'ball') {   // wrapped over the ball
+    sheet(12, 12, (a, b) => { const n = N.clone().addScaledVector(U, (a - 0.5) * 1.5).addScaledVector(V, (b - 0.5) * 1.5).normalize(); return [n.clone().multiplyScalar(w / 2 * 1.004 + OUT), n]; });
+  } else if (p.shape === 'cyl' && N.y) {   // a cylinder's round ends
+    add(N.clone().multiplyScalar(h / 2 + OUT), N, 0.5, 0.5);
+    for (let i = 0; i <= 20; i++) {
+      const t = i / 20 * Math.PI * 2, c = Math.cos(t), s = Math.sin(t);
+      add(U.clone().multiplyScalar(c * w / 2).addScaledVector(V, s * w / 2).addScaledVector(N, h / 2 + OUT), N, 0.5 + c / 2, 0.5 + s / 2);
+      if (i) idx.push(0, i, i + 1);
+    }
+  } else if (p.shape === 'cyl') {   // ...and around its side (4 of its 20 flat pieces, so it lies right on them)
+    const mid = Math.atan2(N.x, N.z), R = w / 2 + OUT;
+    sheet(4, 1, (a, b) => { const t = mid + (a - 0.5) * Math.PI * 0.4, n = new V3(Math.sin(t), 0, Math.cos(t)); return [new V3(n.x * R, (b - 0.5) * h, n.z * R), n]; });
+  } else {
+    const wide = f < 2 ? d : w, tall = f === 2 || f === 3 ? d : h, deep = (f < 2 ? w : f < 4 ? h : d) / 2 + OUT;
+    sheet(1, 1, (a, b) => [N.clone().multiplyScalar(deep).addScaledVector(U, (a - 0.5) * wide).addScaledVector(V, (b - 0.5) * tall), N]);
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3));
+  g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(idx);
+  return g;
+}
+// put these decals on a mesh (p only needs its shape and size, so the pictures of saved places use this too)
+const decalMeshes = (mesh, p, list) => (list || []).filter(d => decalDef(d[1])).map(([f, id, r]) => { const m = new THREE.Mesh(decalGeo(p, f, r), decalMat(id)); m.receiveShadow = true; mesh.add(m); return m; });
+const decalGone = (p) => { if (p.dcMeshes) p.dcMeshes.forEach(m => { p.mesh.remove(m); m.geometry.dispose(); }); p.dcMeshes = null; };
+function decalLook(p) {
+  decalGone(p);
+  if (!HEADLESS && p.decals) p.dcMeshes = decalMeshes(p.mesh, p, p.decals);
+}
+function setDecals(p, list) {
+  p.decals = cleanDecals(list, p.shape); decalLook(p);
+  netEv(['pdc', p.nid, p.decals]);
+}
+// (where the world lives) h sticks a decal on side f of a brick, or takes it off (no id)
+function stickDecal(p, f, id, r, h) {
+  if (!alive(p) || p.locked) return false;
+  const from = p.decals || null, to = cleanDecals([...(from || []).filter(d => d[0] !== f), ...(id ? [[f, id, r]] : [])], p.shape);
+  if (JSON.stringify(from) === JSON.stringify(to) || (id && !(to && to.some(d => d[0] === f && d[1] === id)))) return false;
+  histPush(h, [{ k: 'decal', nid: p.nid, from, to }]); setDecals(p, to); return true;
+}
+
 // the decal sits centered on the torso front with a small border, keeping its shape
 function tshirtLayer(T) {
   const src = T.art || T.img;
@@ -5996,7 +6297,7 @@ const held = buildHeldModels(player.char.hand);
 function equip(i) {
   const t = TOOLS[i];
   if (!t || (!toolOK(t) && equipped !== t)) return;   // (RED VS BLUE!: only some tools)
-  stopDrag();
+  stopDrag(); decalEnd();
   Object.values(held).forEach(m => m.visible = false);
   equipped = equipped === t ? null : t;
   if (equipped && held[equipped.id]) held[equipped.id].visible = true;
@@ -6029,6 +6330,7 @@ function handPos() {
 let lastSword = 0;
 function useTool(e) {
   if (player.dead) return;
+  if (decalPick !== null) { decalClick(); return; }   // (Insert -> Decals: sticking pictures on bricks)
   if (!equipped && e && e.shiftKey && TOOLS.some(t => t.id === 'grab' && toolOK(t))) {   // Shift+click with an empty hand: grab the Grab tool and pick it
     const h0 = pick(), p0 = h0 && h0.object.userData.part;
     if (p0 && !p0.locked) { equip(TOOLS.findIndex(t => t.id === 'grab')); shiftTap.used = true; toggleSelect(p0); return; }
@@ -6870,7 +7172,7 @@ function buildPlane(at, yaw, color) {
      add: made it (undo takes it away)      del: deleted it (undo brings it back, d = the brick)
      paint: from -> to color                move: from -> to (where it was, how it was turned, anchored)
      script: from -> to (its script blocks)       swap: from -> to (the whole brick, e.g. resized)
-     weld: from -> to (its weld group) */
+     weld: from -> to (its weld group)            decal: from -> to (all its decals) */
 const HIST_MAX = 50;
 const histOf = (h) => h.hist || (h.hist = { undo: [], redo: [] });
 function histPush(h, ops, always = false) {
@@ -6919,6 +7221,7 @@ function histApply(op, redo, h) {
   if (op.k === 'script') { applyScripts(p, redo ? op.to : op.from); return true; }
   if (op.k === 'swap') { swapPart(p, redo ? op.to : op.from); return true; }
   if (op.k === 'weld') { setWeld(p, redo ? op.to : op.from); return true; }
+  if (op.k === 'decal') { setDecals(p, redo ? op.to : op.from); return true; }
   return false;
 }
 // Ctrl+Z / Ctrl+Y here
@@ -7132,7 +7435,7 @@ function scriptTouched(p, h) {
 // with an empty hand, the mouse turns into a pointing hand over bricks you can click
 let scHoverN = 0;
 function scriptHover() {
-  if (equipped || !started || !scripted.size || cursorBeforeTurn !== null || HEADLESS || (scHoverN = (scHoverN + 1) % 6)) return;
+  if (equipped || decalPick !== null || !started || !scripted.size || cursorBeforeTurn !== null || HEADLESS || (scHoverN = (scHoverN + 1) % 6)) return;
   const h = pick(), p = h && h.object.userData.part;
   cv.style.cursor = p && p.scripts && p.scripts.some(s => s.on === 'click') ? 'pointer' : 'default';
 }
@@ -7149,6 +7452,7 @@ const scEd = { p: null, scripts: [], active: 0, sent: '', timer: 0 };
 let scriptPick = false;   // Insert -> Script a brick: waiting for a click on one
 function scriptPickStart() {
   if (!started) return;
+  decalEnd();
   const one = selection.size === 1 && [...selection][0];
   if (one && alive(one)) { openScriptEditor(one); return; }
   scriptPick = true; $('tip').textContent = '📜 Click a brick to script it (Esc to stop)';
@@ -8023,7 +8327,7 @@ function refreshToolbar() {
     if (ok) s.querySelector('.num').textContent = (++k) % 10;
   });
   document.querySelector('#menubar [data-act="insert"]').classList.toggle('hidden', teamGame());
-  if (teamGame()) { $('insertWin').classList.add('hidden'); if (scEd.p) closeScriptEditor(); }
+  if (teamGame()) { $('insertWin').classList.add('hidden'); decalEnd(); if (scEd.p) closeScriptEditor(); }
   if (equipped && !toolOK(equipped)) equip(TOOLS.indexOf(equipped));
 }
 
@@ -8163,6 +8467,90 @@ function selectColor(h, n) {
 }
 $('palette').addEventListener('click', (e) => { const s = e.target.closest('.sw'); if (s) { selectColor(s.dataset.h, s.dataset.n); SFX.click(); } });
 selectColor(BC['Bright red'], 'Bright red');
+/* ---- sticking decals: pick one in Insert -> Decals, then click the side of a brick. It stays picked, so you can
+   stick lots of them. Clicking one that's already there takes it off. R (or the Turn button) turns it, Esc stops. ---- */
+let decalPick = null, decalTurn = 0, decalSpun = false;   // decalPick: the decal I'm sticking ('' = taking them off, null = not sticking anything)
+let dcHoverP = null, dcHoverOff = false;   // the brick I'm pointing at, and whether a click would take a decal off
+const dcGhost = new THREE.Mesh(new THREE.BufferGeometry(), new THREE.MeshBasicMaterial({ transparent: true, opacity: 0.65, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 }));
+let dcGhostKey = '', dcHoverN = 0;
+$('decalGrid').innerHTML = `<div class="dc-t ins-item" data-dc="" data-n="take off decal remove erase" title="Take a decal off"><b>&#10006;</b></div>`
+  + (HEADLESS ? '' : DECALS.map(D => `<div class="dc-t ins-item" data-dc="${D.id}" data-n="decal ${D.name.toLowerCase()} ${D.find || ''}" title="${D.name}"><img src="${D.url || decalCanvas(D, 96).toDataURL()}" alt="${D.name}" draggable="false"></div>`).join(''));
+function decalTip() {
+  const touch = document.body.classList.contains('touch');
+  $('tip').textContent = decalPick ? `${decalDef(decalPick).name}: ${touch ? 'tap' : 'click'} the side of a brick · again takes it off${touch ? '' : ' · R turns · Esc stops'}`
+    : `${touch ? 'Tap' : 'Click'} a decal to take it off${touch ? '' : ' · Esc stops'}`;
+}
+function decalStart(id) {
+  if (!started) return;
+  if (id === decalPick) { SFX.click(); decalEnd(); return; }   // (the same one again: put it away)
+  if (equipped) equip(TOOLS.indexOf(equipped)); else SFX.click();
+  if (scriptPick) scriptPickEnd();
+  clearSelection(); decalPick = id; decalTurn = 0; decalSpun = false; decalTip();
+  if (cursorBeforeTurn === null) renderer.domElement.style.cursor = toolCursor();
+  document.querySelectorAll('.dc-t').forEach(t => t.classList.toggle('sel', t.dataset.dc === id));
+  $('decalName').textContent = id ? decalDef(id).name : 'Take off';
+  if (document.body.classList.contains('touch')) $('insertWin').classList.add('hidden');   // (phones: the window would be in the way)
+  if (!tipped.has('decal')) { tipped.add('decal'); sysChat('Decals: click any side of a brick to stick your picture on it. Click it again to take it off.'); }
+}
+function decalEnd() {
+  if (decalPick === null) return;
+  decalPick = null; dcHoverP = null; dcGhost.removeFromParent(); dcGhostKey = '';
+  if (cursorBeforeTurn === null) renderer.domElement.style.cursor = toolCursor();
+  document.querySelectorAll('.dc-t').forEach(t => t.classList.remove('sel'));
+  $('decalName').textContent = ''; $('tip').textContent = equipped ? equipped.tip : '';
+}
+function decalSpin() { if (decalPick) { decalTurn = (decalTurn + 1) % 4; decalSpun = true; snapSfx(); } }
+$('decalGrid').addEventListener('click', (e) => { const t = e.target.closest('.dc-t'); if (t) decalStart(t.dataset.dc); });
+$('decalTurnBtn').onclick = () => { if (decalPick) decalSpin(); else sysChat('Pick a decal first, then turn it.'); };
+$('decalBtn').onclick = () => { SFX.click(); const s = $('decalSec'), box = s.parentElement; box.scrollTop += s.getBoundingClientRect().top - box.getBoundingClientRect().top; };
+// which side of which brick the mouse is on, and how to turn the picture so it's the right way up for me
+function decalAim() {
+  const hit = pick(), p = hit && hit.object.userData.part;
+  if (!p || p.locked) return p ? { locked: true } : null;
+  if (!DECAL_FACES[p.shape]) return { p, f: -1 };
+  // (a flat side goes by which way it faces; on something round, by where on it you point)
+  const n = hit.face.normal.clone(), sides = decalSides(p);
+  if (p.shape === 'ball' || (p.shape === 'cyl' && Math.abs(n.y) < 0.7)) { n.copy(p.mesh.worldToLocal(hit.point.clone())); if (p.shape === 'cyl') n.y = 0; n.normalize(); }
+  let f = 0; sides.forEach((s, i) => { if (s[0].dot(n) > sides[f][0].dot(n) + 1e-6) f = i; });
+  const [N, U, V] = sides[f], q = p.mesh.getWorldQuaternion(new THREE.Quaternion());
+  const flatTop = Math.abs(N.clone().applyQuaternion(q).y) > 0.7;   // on top of a brick, up is away from you; on its sides, up is up
+  const up = (flatTop ? new V3(0, 1, 0).applyQuaternion(camera.quaternion) : new V3(0, 1, 0)).applyQuaternion(q.invert());
+  let r = 0; const ups = [V, U, V.clone().negate(), U.clone().negate()].map(d => d.dot(up)); ups.forEach((d, i) => { if (d > ups[r] + 1e-3) r = i; });
+  r = (r + decalTurn) % 4;
+  const on = (p.decals || []).find(d => d[0] === f);
+  // off: a click takes away what's there (it's the same decal, and I haven't just turned mine a different way)
+  return { p, f, r, off: !!on && (!decalPick || (on[1] === decalPick && (on[2] === r || !decalSpun))), on: !!on };
+}
+// a click (or a tap) while a decal is picked
+function decalClick() {
+  const a = decalAim(); if (!a) return;
+  if (a.locked) { sysChat("That brick is part of the place: decals don't stick to it."); return; }
+  if (a.f < 0) { sysChat("Decals don't stick to a truss (it's full of holes!)."); return; }
+  const id = a.off ? '' : decalPick;
+  if (!id && !a.on) return;
+  if (id) SFX.clack(); else SFX.click();
+  decalSpun = false;
+  if (net.mode === 'client') { netSend({ t: 'decal', nid: a.p.nid, f: a.f, id, r: a.r }); return; }
+  if (stickDecal(a.p, a.f, id, a.r, player)) netSfx('clack', a.p.body.position);
+}
+// a see-through peek of the decal on the side you point at (looked up every other frame)
+function dcGhostOff() { dcGhost.removeFromParent(); dcGhostKey = ''; dcHoverP = null; }
+function decalHover() {
+  if (HEADLESS || decalPick === null) return;
+  if (!started || document.body.classList.contains('touch') || cursorBeforeTurn !== null) { dcGhostOff(); return; }
+  if (dcHoverP && !alive(dcHoverP)) dcGhostOff();
+  dcHoverN = (dcHoverN + 1) % 2;
+  if (dcHoverN) {
+    const a = decalAim(), ok = a && a.p && a.f >= 0;
+    dcHoverP = ok ? a.p : null; dcHoverOff = !!(ok && a.off);
+    const key = ok && decalPick && !a.off ? [a.p.nid, a.f, a.r, decalPick, ...a.p.size].join('|') : '';
+    if (key !== dcGhostKey) {
+      dcGhost.removeFromParent(); dcGhostKey = key;
+      if (key) { dcGhost.geometry.dispose(); dcGhost.geometry = decalGeo(a.p, a.f, a.r); dcGhost.material.map = decalMat(decalPick).map; dcGhost.material.needsUpdate = true; a.p.mesh.add(dcGhost); }
+    }
+  }
+  hovered = dcHoverP;
+}
 const SAVE_KEY = 'blockburg-classic-place';
 // in someone else's game, only the host can save, load or reset the place
 const hostOnly = (fn) => () => { if (net.mode === 'client') sysChat('Saving, loading and resetting the place only work in solo play.'); else fn(); };
@@ -8351,6 +8739,7 @@ addEventListener('keydown', (e) => {
   if (e.key === 'Escape') {
     if (!started) return;
     if (scriptPick) { scriptPickEnd(); return; }
+    if (decalPick !== null && !menuOpen) { decalEnd(); return; }
     if (scEd.p && !menuOpen) { closeScriptEditor(); return; }
     if (menuOpen) closeEsc(); else openEsc();
     return;
@@ -8374,6 +8763,7 @@ addEventListener('keydown', (e) => {
   if (!started || e.repeat) return;
   const m = e.code.match(/^Digit(\d)$/);
   if (m) { const list = TOOLS.filter(toolOK), t = list[(+m[1] + 9) % 10]; if (t) equip(TOOLS.indexOf(t)); }   // (1, 2, ... count the tools you have)
+  if (decalPick && e.code === 'KeyR') decalSpin();
   if (dragging) {
     // R turns a quarter, T tilts a quarter; Q / E turn and G tilts just 15 degrees
     const turn = { KeyR: ['y', Math.PI / 2], KeyT: ['x', Math.PI / 2], KeyQ: ['y', TURN], KeyE: ['y', -TURN], KeyG: ['x', TURN] }[e.code];
@@ -8413,7 +8803,7 @@ const camLocked = () => document.pointerLockElement === cv;
 let cursorBeforeTurn = null;
 function hideCursorForTurn() { if (cursorBeforeTurn === null) { cursorBeforeTurn = cv.style.cursor; cv.style.cursor = 'none'; } }
 function showCursorAfterTurn() { if (cursorBeforeTurn !== null) { cursorBeforeTurn = null; cv.style.cursor = toolCursor(); } }
-function toolCursor() { return equipped ? (equipped.hopper ? 'pointer' : 'crosshair') : 'default'; }
+function toolCursor() { return decalPick !== null ? 'pointer' : equipped ? (equipped.hopper ? 'pointer' : 'crosshair') : 'default'; }
 function endCamDrag() {
   rDrag = false;
   if (shiftLock) return;   // shift lock keeps the mouse locked
@@ -8875,12 +9265,13 @@ function frame(now) {
     const h = pick(); const p = h && h.object.userData.part;
     if (p && !p.locked) hovered = p;
   }
+  decalHover();
   const sel = dragging || hovered;
   selBox.visible = !!sel;
   if (sel) {
     selBox.position.copy(sel.mesh.position); selBox.quaternion.copy(sel.mesh.quaternion);
     selBox.scale.set(...(sel.shape === 'ball' ? [sel.size[0], sel.size[0], sel.size[0]] : sel.size)).multiplyScalar(1.02);
-    selBox.material.color.set({ grab: 0x1a8cff, clone: 0x2fd04a, delete: 0xff2020, paint: selColor }[equipped ? equipped.id : 'grab'] || 0x1a8cff);
+    selBox.material.color.set(decalPick !== null && !dragging ? (dcHoverOff ? 0xff2020 : 0xb060ff) : { grab: 0x1a8cff, clone: 0x2fd04a, delete: 0xff2020, paint: selColor }[equipped ? equipped.id : 'grab'] || 0x1a8cff);
   }
   drawSelection(!trailer.on && !freecam.on);
   scriptHover();
@@ -9046,6 +9437,7 @@ function snapBricksThumb(bricks) {
     else if (d.s === 'cyl') m = new THREE.Mesh(new THREE.CylinderGeometry(sz[0] / 2, sz[0] / 2, sz[1], 16), partMats(col, true, tr)[0]);
     else { m = new THREE.Mesh(boxGeo(...sz), partMats(col, true, tr)); m.add(new THREE.LineSegments(new THREE.EdgesGeometry(m.geometry), outlineMat)); }
     m.position.set(...d.p); if (Array.isArray(d.q)) m.quaternion.set(...d.q);
+    if (['box', 'ball', 'cyl'].includes(d.s || 'box')) decalMeshes(m, { shape: d.s || 'box', size: sz }, cleanDecals(d.dc, d.s || 'box'));
     m.castShadow = m.receiveShadow = true; group.add(m);
   }
   scene.add(group);
@@ -10183,6 +10575,13 @@ $('shopWin').addEventListener('click', (e) => {
    The newest update is shown in big red text, and the newest BIG UPDATE is red too.
    The label next to it (BIG UPDATE / UPDATE / BUG FIX) is worked out from the number automatically. */
 const UPDATES = [
+  { date: '12/23/2026', ver: '4.7', top: 'DECALS! Stick pictures on your bricks, and send in your own', text: [
+    'DECALS, an idea by cooltinpot! Open Insert, press the new Decals button, pick a picture and click any side of a brick: the picture sticks to it and fills the whole side. Click it again to take it off.',
+    'There are 33 to pick from: signs (Stop, Danger, Keep Out, Exit, VIP Only, TNT...), a Star, a Heart, Flames for your car, a Window, Cracks, Graffiti, six of the faces from the Catalog, and posters of pictures by cooltinpot.',
+    'And some for winter: a Snowflake, a Snowman, a Winter Tree, and a Present Bow that turns any brick into a present!',
+    'You see where a decal will go before you click. Press R (or the Turn button) to turn it. They stick to bricks, balls, cylinders, wedges and corners, and they even work on glass and neon.',
+    'Decals stay on when you paint, resize, clone or move a brick. They save with your place, Ctrl+Z undoes them, and everyone in your room sees them.',
+    'MAKE YOUR OWN DECALS! In Insert, under Decals, press Add your own, pick a picture and give it a name. Sending one costs 10 Tix. The admin checks every decal first, and you get the answer in your Inbox. Once it is approved, everybody can stick it on their bricks for free!' ] },
   { date: '11/5/2026', ver: '4.6', top: 'ARRR! The PIRATE BOOTYS BOX is here: 42 captain and sea accessories!', text: [
     'NEW BOX: the PIRATE BOOTYS BOX, an idea (and a box drawing) by cooltinpot! Open the new Pirate Booty tab at Bobs Shop and buy one for 40 Bux. A dark wooden pirate chest with a gold padlock drops in, rattles, and bursts open.',
     'Inside is one of 42 captain and sea accessories you can not get anywhere else: a Captains Tricorn, an Admirals Bicorne, a Parrot Pal that sits on your shoulder, an Eyepatch, a Captains Beard, a Cutlass Through The Head, The Kraken, a Shark Attack Hood, a whole Pirate Ship, a Lighthouse with a spinning light, a Diving Helmet, a Coral Reef Crown with fish swimming around it, a Ship in a Bottle and lots more!',
@@ -11033,7 +11432,7 @@ function leaveGame() {
   setShiftLock(false);
   if (net.mode) netStop(net.mode === 'host' ? 'You stopped hosting.' : 'You left the game.');
   stopTrailer(); if (freecam.on) toggleFreecam();
-  started = false;
+  started = false; decalEnd();
   if (equipped) equip(TOOLS.indexOf(equipped));
   $('insertWin').classList.add('hidden');
   siteOpen = true; $('site').classList.remove('hidden');
@@ -11094,13 +11493,15 @@ function cleanBrick(d) {
   const num = (n, lo, hi) => Math.min(hi, Math.max(lo, +n || 0));
   return { s: ['box', 'ball', 'cyl'].includes(d.s) ? d.s : 'box', z: d.z.map(n => num(n, 0.2, 64)), p: d.p.map(n => num(n, -600, 600)),
     q: Array.isArray(d.q) && d.q.length === 4 ? d.q.map(n => num(n, -1, 1)) : [0, 0, 0, 1],
-    c: /^#[0-9a-f]{6}$/i.test(d.c) ? d.c : '#A3A2A5', t: num(d.t, 0, 1), a: !!d.a, k: !!d.k, w: false, b: !!d.b, x: !!d.x };
+    c: /^#[0-9a-f]{6}$/i.test(d.c) ? d.c : '#A3A2A5', t: num(d.t, 0, 1), a: !!d.a, k: !!d.k, w: false, b: !!d.b, x: !!d.x,
+    dc: (['box', 'ball', 'cyl'].includes(d.s) && cleanDecals(d.dc, d.s)) || undefined };
 }
 async function projMessage(topic, payload) {
   const s = new TextDecoder().decode(payload);
   if (!s) return;
   let o; try { o = JSON.parse(s); } catch { return; }
   if (!o || typeof o.id !== 'string' || o.id.length > 24) return;
+  if (topic.startsWith(UD_PREFIX)) { await udMessage(topic, o); clearTimeout(proj.renderT); proj.renderT = setTimeout(projRender, 150); return; }
   if (topic.startsWith(PROJ_PREFIX + 'sub/')) {
     if (typeof o.ti !== 'string' || typeof o.n !== 'string' || typeof o.ts !== 'number' || !Array.isArray(o.parts) || o.parts.length > PROJ_MAX_BRICKS) return;
     const p = { id: o.id, ti: cleanText(o.ti).slice(0, 40), ds: cleanText(String(o.ds || '')).slice(0, 200), n: o.n.replace(/[^\w \-]/g, '').slice(0, 16) || 'Player',
@@ -11122,6 +11523,7 @@ async function projStart() {
       const c = await relayConnect(url);
       c.on('message', (t, p) => projMessage(t, p));
       c.subscribe(PROJ_PREFIX + '#', { qos: 1 });
+      c.subscribe(UD_PREFIX + '#', { qos: 1 });   // (players' decals come the same way)
       proj.clients.push(c);
     } catch { }
   }));
@@ -11192,17 +11594,18 @@ function projRender() {
   const waiting = adminPriv ? [...proj.subs.values()].filter(p => projStatus(p) === 'wait').sort((a, b) => a.ts - b.ts) : [];
   const fresh = mine.filter(p => projStatus(p) !== 'wait' && seen[p.id] !== projStatus(p));
   const isNew = (p) => projStatus(p) !== 'wait' && seenBefore[p.id] !== projStatus(p);
-  const n = waiting.length + fresh.length;
+  const n = waiting.length + fresh.length + (adminPriv ? udList('wait').length : 0) + udMine().filter(d => udStatus(d) !== 'wait' && seen[d.id] !== udStatus(d)).length;
   $('inboxBadge').textContent = n; $('inboxBadge').classList.toggle('hidden', !n);
   const item = (p, extra) => `<div class="ib-item pl-item">${projThumb(p) ? `<img class="pl-thumb" src="${projThumb(p)}" alt="">` : `<div class="pl-thumb">${pxIcon('brick', 32)}</div>`}
     <div class="t">${escHtml(p.ti)}${extra.isNew ? '<span class="new">NEW</span>' : ''}</div>
     <div class="s">by ${escHtml(p.n)} &middot; ${p.parts.length} bricks &middot; ${fmDate(p.ts)}${p.ds ? ' &middot; ' + escHtml(p.ds) : ''}</div>${extra.html}</div>`;
   let h = '';
   if (adminPriv) {
-    h += `<div class="ib-sec">Waiting for your OK (${waiting.length})</div>`;
+    h += `<div class="ib-sec">Projects waiting for your OK (${waiting.length})</div>`;
     h += waiting.length ? waiting.map(p => item(p, { html: `<button class="s-btn" data-proj="${p.id}">${pxIcon('eye')} Look</button>
       <button class="s-btn go" data-ib="yes" data-id="${p.id}">${pxIcon('check')} Approve</button><button class="s-btn" data-ib="no" data-id="${p.id}">${pxIcon('cross')} Reject</button>` })).join('')
       : '<div class="gs">Nothing to check right now.</div>';
+    h += udInboxWaiting();
     // what's in Games now (take one down if something's wrong) and what you took down (put it back)
     const live = [...proj.subs.values()].filter(p => projStatus(p) === 'yes').sort((a, b) => b.ts - a.ts);
     const down = [...proj.subs.values()].filter(p => projStatus(p) === 'down').sort((a, b) => b.ts - a.ts);
@@ -11215,6 +11618,7 @@ function projRender() {
         <button class="s-btn" data-proj="${p.id}">${pxIcon('eye')} Look</button> <button class="s-btn go" data-ib="yes" data-id="${p.id}">${pxIcon('check')} Put Back in Games</button>` }); }).join('');
     }
   }
+  if (adminPriv) h += udInboxLive();
   h += `<div class="ib-sec">Your projects</div>`;
   h += mine.length ? mine.map(p => {
     const st = projStatus(p), a = proj.answers.get(p.id), says = a && a.note ? ' The admin says: "' + escHtml(a.note) + '"' : '';
@@ -11222,6 +11626,7 @@ function projRender() {
       : st === 'down' ? `${pxIcon('stop')} <b>Taken down</b> by the admin, so it's not in Games anymore.${says}` : `${pxIcon('clock')} Waiting for the admin to check it.`;
     return item(p, { isNew: isNew(p), html: `<div>${msg}</div>` });
   }).join('') : `<div class="gs">Nothing here yet. Build something on a Baseplate and press <b>${pxIcon('post')} Post to Games</b> in the Insert window.</div>`;
+  h += udInboxMine(seenBefore);
   if (!proj.started && !proj.clients.length) h = '<div class="gs">Connecting...</div>' + h;
   $('inboxBody').innerHTML = h;
 }
@@ -11230,6 +11635,7 @@ function inboxOpened() {
   const seen = loadList(INBOX_SEEN_KEY) || {};
   proj.seenBefore = { ...seen };   // the NEW tags stay on screen while you look
   for (const id of myProjects()) { const p = proj.subs.get(id); if (p && projStatus(p) !== 'wait') seen[id] = projStatus(p); }
+  for (const d of udMine()) if (udStatus(d) !== 'wait') seen[d.id] = udStatus(d);
   try { localStorage.setItem(INBOX_SEEN_KEY, JSON.stringify(seen)); } catch { }
   projStart(); projRender();
 }
@@ -11239,6 +11645,182 @@ $('site').addEventListener('click', (e) => {
   if (t.dataset.proj) { const p = proj.subs.get(t.dataset.proj); if (p) withLoading(`"${p.ti}"`, () => playProject(p.id)); }
   if (t.dataset.ib) answerProject(t.dataset.id, t.dataset.ib);
 });
+
+/* ---- decals made by players ----
+   Anyone can send in their own picture (Insert -> Decals -> Add your own) for 10 Tix. It works just like posting a
+   project: it goes to the admin's Inbox, and only once the admin says yes does it join the Decals list in everyone's
+   game. The yes is the admin's signature on that exact picture and name, so swapping the picture afterwards makes it
+   stop counting. On a brick a player decal is only an id ('u:' + its own), and every player's computer looks the
+   picture up here: one that isn't approved (or was taken down) simply doesn't show, whoever stuck it on. */
+const UD_PREFIX = 'blockburg-decals-v1/', UD_TIX = 10, UD_SIDE = 256, UD_MAX = 30000, UD_WAIT = 20000, UD_SHOWN = 40;
+const MY_UD_KEY = 'blockburg-my-decals';
+const myDecals = () => { const l = loadList(MY_UD_KEY); return Array.isArray(l) ? l : []; };
+const okDecalPic = (s) => okThumb(s) && s.length <= UD_MAX;
+async function udDigest(d) {
+  if (!subtle) return '';
+  return b64u(new Uint8Array(await subtle.digest('SHA-256', new TextEncoder().encode(JSON.stringify(['decal', d.id, d.ti, d.n, d.ts, d.img])))));
+}
+const udWord = (a) => (a.down ? 'down' : a.ok ? 'yes' : 'no');
+const udSigText = (a) => `decal|${a.id}|${udWord(a)}|${a.dg}|${a.at}|${a.note}`;
+function udStatus(d) { const a = ud.answers.get(d.id); return a && d.digest && a.dg === d.digest ? udWord(a) : 'wait'; }
+const udList = (st) => [...ud.subs.values()].filter(d => udStatus(d) === st).sort((a, b) => (st === 'wait' ? a.ts - b.ts : b.ts - a.ts));
+async function udMessage(topic, o) {
+  if (!UD_ID.test('u:' + o.id)) return;
+  if (topic === UD_PREFIX + 'sub/' + o.id) {
+    if (typeof o.ti !== 'string' || typeof o.n !== 'string' || !Number.isFinite(o.ts) || !okDecalPic(o.img)) return;
+    const d = { id: o.id, ti: cleanText(o.ti).slice(0, 30) || 'Decal', n: o.n.replace(/[^\w \-]/g, '').slice(0, 16) || 'Player', ts: o.ts, img: o.img };
+    d.digest = await udDigest(d);
+    const had = ud.subs.get(d.id), a = ud.answers.get(d.id);
+    if (had && (had.digest === d.digest || (a && a.dg === had.digest))) return;   // (we have it already, or someone's trying to swap one that was answered)
+    ud.subs.set(d.id, d);
+    if (adminPriv && started && !had && udStatus(d) === 'wait' && Date.now() - d.ts < 300000) sysChat(`${d.n} sent you a decal: "${d.ti}". It's waiting in your Inbox.`);
+  } else if (topic === UD_PREFIX + 'ok/' + o.id) {   // the admin's answer: only counts with the admin's signature, and only the newest one
+    const a = { id: o.id, ok: !!o.ok && !o.down, down: !!o.down, note: String(o.note || '').slice(0, 300), dg: String(o.dg || ''), at: +o.at || 0 };
+    if (!(await adminVerify(udSigText(a), o.s))) return;
+    const was = ud.answers.get(a.id); if (was && was.at >= a.at) return;
+    ud.answers.set(a.id, a);
+    const d = ud.subs.get(a.id);
+    if (d && started && myDecals().includes(a.id) && Date.now() - a.at < 300000) sysChat(udStatus(d) === 'yes' ? `Your decal "${d.ti}" was approved! It's in Insert, under Decals.` : `Your decal "${d.ti}" has an answer in your Inbox.`);
+  } else return;
+  udSync(o.id);
+}
+// a decal was approved or taken down: it joins or leaves the Decals list, and shows up on (or goes from) the bricks that have it
+function udSync(id) {
+  const d = ud.subs.get(id), key = 'u:' + id, on = !!d && udStatus(d) === 'yes', was = ud.live.get(key);
+  if (on ? was && was.url === d.img && was.name === d.ti : !was) return;
+  if (on) ud.live.set(key, { id: key, name: d.ti, by: d.n, url: d.img }); else ud.live.delete(key);
+  if (decalMats[key]) { decalMats[key].map.dispose(); decalMats[key].dispose(); delete decalMats[key]; }
+  if (!on && decalPick === key) decalEnd();
+  for (const p of parts) if (p.decals && p.decals.some(x => x[1] === key)) decalLook(p);
+  clearTimeout(ud.gridT); ud.gridT = setTimeout(udGrid, 100);
+}
+// the Insert window: the players' decals, after the built-in ones
+function udGrid() {
+  const box = $('decalGrid'); box.querySelectorAll('.dc-u').forEach(e => e.remove());
+  const list = [...ud.live.values()].reverse(); if (!list.length) return;
+  box.append(Object.assign(document.createElement('div'), { className: 'dc-h dc-u ins-item', textContent: 'Made by players' }));
+  box.lastChild.dataset.n = 'decals made by players';
+  for (const D of list) {
+    const t = Object.assign(document.createElement('div'), { className: 'dc-t dc-u ins-item', title: `${D.name} by ${D.by}` });
+    t.dataset.dc = D.id; t.dataset.n = `decal player ${D.name} ${D.by}`.toLowerCase(); t.classList.toggle('sel', decalPick === D.id);
+    t.append(Object.assign(new Image(), { src: D.url, alt: D.name, draggable: false })); box.append(t);
+  }
+  $('insSearch').dispatchEvent(new Event('input'));   // (if you're searching, they follow the search too)
+}
+
+// a picked picture, made small enough to send: at most 256 pixels, drawn again from scratch (so nothing hidden in the
+// file, like where a photo was taken, goes along). Gives back a data URL, or '' if there's nothing to see in it
+function udShrink(img) {
+  const iw = img.naturalWidth, ih = img.naturalHeight; if (!iw || !ih) return '';
+  const at = (side) => { const s = Math.min(1, side / Math.max(iw, ih)); return canvas(Math.max(8, Math.round(iw * s)), Math.max(8, Math.round(ih * s)), (g, w, h) => { g.imageSmoothingQuality = 'high'; g.drawImage(img, 0, 0, w, h); }); };
+  const c = at(UD_SIDE), px = c.getContext('2d').getImageData(0, 0, c.width, c.height).data;
+  let clear = false, seen = 0;
+  for (let i = 3; i < px.length; i += 4) { if (px[i] < 250) clear = true; if (px[i] > 110) seen++; }
+  if (seen < px.length / 4 * 0.01) return '';
+  for (const side of [UD_SIDE, 192, 128, 96, 64]) {
+    const k = at(side), png = k.toDataURL('image/png');
+    if (okDecalPic(png)) return png;
+    if (!clear) for (const q of [0.88, 0.75, 0.6]) { const jpg = k.toDataURL('image/jpeg', q); if (okDecalPic(jpg)) return jpg; }   // (photos: smaller as a JPEG)
+  }
+  return '';
+}
+const enoughTix = () => infTix || wallet.tix >= UD_TIX;
+// Add your own: pick a picture, name it, send it
+function newDecal() {
+  $('buyAsk')?.remove(); decalEnd();
+  const el = document.body.appendChild(Object.assign(document.createElement('div'), { id: 'buyAsk' }));
+  el.innerHTML = `<div class="win dn"><div class="tb">Make a Decal<button data-dn="no">x</button></div>
+    <div class="ba-in"><button class="dn-pic" data-dn="pic" title="Pick a picture"><span>Pick a picture</span></button><div>
+      <button class="b" data-dn="pic">Pick a picture...</button>
+      <label>Name it:<br><input id="dnName" maxlength="30" autocomplete="off" placeholder="My cool decal"></label>
+      <small>Sending one costs ${pxIcon('tix', 12)} <b>${UD_TIX} Tix</b>. You have ${tixShown()}.</small></div></div>
+    <div class="dn-rule">The admin looks at every decal before it goes in the game, and you get the answer in your Inbox. No photos of you or other real people, and nothing mean, gross or private. You don't get the Tix back if the answer is no.</div>
+    <div class="dn-say" id="dnSay"></div>
+    <input type="file" id="dnFile" accept="image/png,image/jpeg,image/webp,image/gif" hidden>
+    <div class="ba-btns"><button class="b yes" data-dn="send">Send it for ${UD_TIX} Tix!</button><button class="b" data-dn="no">Meh, nevermind!</button></div></div>`;
+  audioInit(); playWavs(['button'], 1);
+  let pic = '', busy = false;
+  const say = (t) => { $('dnSay').textContent = t; };
+  const key = (e) => { if (e.key === 'Escape') { e.stopImmediatePropagation(); close(); } };
+  const close = () => { el.remove(); removeEventListener('keydown', key, true); };
+  addEventListener('keydown', key, true);
+  $('dnFile').onchange = async () => {
+    const f = $('dnFile').files[0]; $('dnFile').value = ''; if (!f) return;
+    const url = URL.createObjectURL(f), img = new Image();
+    const ok = await new Promise(r => { img.onload = () => r(true); img.onerror = () => r(false); img.src = url; });
+    const out = ok ? udShrink(img) : ''; URL.revokeObjectURL(url);
+    if (!el.isConnected) return;
+    if (!out) { say(ok ? "There's nothing to see in that picture. Try another one!" : "That file isn't a picture I can open. Try a PNG or a JPG!"); SFX.hurt(); return; }
+    pic = out; say(''); el.querySelector('.dn-pic').replaceChildren(Object.assign(new Image(), { src: pic, alt: 'Your decal' }));
+    if (!$('dnName').value) $('dnName').value = cleanText(f.name.replace(/\.[^.]*$/, '').replace(/[_-]+/g, ' ').trim()).slice(0, 30);
+    SFX.click();
+  };
+  const send = async () => {
+    if (busy) return;
+    const ti = cleanText($('dnName').value.trim()).slice(0, 30);
+    let last = 0; try { last = +localStorage.getItem('blockburg-decal-last') || 0; } catch { }
+    const wait = Math.ceil((UD_WAIT - (Date.now() - last)) / 1000);
+    const no = !pic ? 'Pick a picture first!' : !ti ? 'Give it a name!' : !enoughTix() ? `You need ${UD_TIX - wallet.tix} more Tix. PWN people in a game to get some!` : wait > 0 ? `You just sent one! Wait ${wait} more seconds.` : '';
+    if (no) { say(no); SFX.hurt(); return; }
+    busy = true; say('Sending...');
+    await projStart();
+    const d = { id: Date.now().toString(36) + Math.random().toString(36).slice(2, 8), ti, n: myName().replace(/[^\w \-]/g, '').slice(0, 16) || 'Player', ts: Date.now(), img: pic };
+    // (the Tix only go once a message server says it really has it)
+    if (!(await udPublish('sub/' + d.id, d))) { busy = false; if (el.isConnected) { say("Couldn't send it, so no Tix were taken. Some school or work networks block it."); SFX.hurt(); } return; }
+    if (!infTix) { wallet.tix = Math.max(0, wallet.tix - UD_TIX); saveWallet(); } showWallet();
+    try { localStorage.setItem(MY_UD_KEY, JSON.stringify([...myDecals(), d.id])); localStorage.setItem('blockburg-decal-last', String(Date.now())); } catch { }
+    if (!ud.subs.has(d.id)) ud.subs.set(d.id, { ...d, digest: await udDigest(d) });
+    projRender(); close(); SFX.spawn();
+    sysChat(`Sent "${ti}" to the admin! You'll get the answer in your Inbox.`);
+  };
+  el.addEventListener('click', (e) => {
+    const b = e.target.closest('[data-dn]');
+    if (!b) { if (e.target === el && !pic) close(); return; }   // (clicking outside closes it, unless you'd lose your picture)
+    if (b.dataset.dn === 'pic') $('dnFile').click(); else if (b.dataset.dn === 'send') send(); else close();
+  });
+}
+$('decalNewBtn').onclick = () => newDecal();
+// true once at least one of the message servers has it
+async function udPublish(topic, obj) {
+  const all = proj.clients.map(c => new Promise((yes, no) => c.publish(UD_PREFIX + topic, JSON.stringify(obj), { retain: true, qos: 1 }, (err) => (err ? no(err) : yes()))));
+  try { await Promise.race([Promise.any(all), new Promise((_, no) => setTimeout(() => no(new Error('slow')), 12000))]); return true; } catch { return false; }
+}
+// the admin's answer. dg: the exact picture that was on screen, so one that got swapped a moment ago can't sneak in
+async function answerDecal(id, what, dg) {
+  const d = ud.subs.get(id); if (!d || !adminPriv) return;
+  if (d.digest !== dg) { projRender(); alert('That decal just changed. Have another look at it first.'); return; }
+  const ask = { no: `Not approved. Tell ${d.n} why? (optional)`, down: `Taking "${d.ti}" out of the game. Tell ${d.n} what's wrong (it goes to their Inbox):` }[what];
+  const note = ask ? (prompt(ask) ?? null) : '';
+  if (note === null) return;   // pressed Cancel
+  const a = { id, ok: what === 'yes', down: what === 'down', note: cleanText(note.trim()).slice(0, 300), dg, at: Math.max(Date.now(), (ud.answers.get(id)?.at || 0) + 1) };
+  const s = await adminSign(udSigText(a));
+  if (!(await udPublish('ok/' + id, { ...a, s }))) { alert("Couldn't send your answer. Check your internet and try again."); return; }
+  if ((ud.answers.get(id)?.at || 0) < a.at) ud.answers.set(id, a);
+  udSync(id); projRender();
+}
+// the Inbox's decal parts
+const udItem = (d, html, isNew) => `<div class="ib-item pl-item"><img class="pl-thumb ud-pic" src="${d.img}" alt=""><div class="t">${escHtml(d.ti)}${isNew ? '<span class="new">NEW</span>' : ''}</div>
+  <div class="s">by ${escHtml(d.n)} &middot; ${fmDate(d.ts)}</div>${html}</div>`;
+const udBtn = (d, what, label, cls = '') => `<button class="s-btn${cls}" data-ud="${what}" data-id="${d.id}" data-dg="${d.digest}">${label}</button>`;
+function udInboxWaiting() {
+  const w = udList('wait');
+  return `<div class="ib-sec">Decals waiting for your OK (${w.length})</div>` + (w.length ? w.slice(0, UD_SHOWN).map(d => udItem(d, udBtn(d, 'yes', `${pxIcon('check')} Approve`, ' go') + udBtn(d, 'no', `${pxIcon('cross')} Reject`))).join('')
+    + (w.length > UD_SHOWN ? `<div class="gs">And ${w.length - UD_SHOWN} more after these.</div>` : '') : '<div class="gs">No decals to check right now.</div>');
+}
+function udInboxLive() {
+  const live = udList('yes'), down = udList('down');
+  return `<div class="ib-sec">Player decals in the game (${live.length})</div>` + (live.map(d => udItem(d, udBtn(d, 'down', `${pxIcon('stop')} Take Down`))).join('') || '<div class="gs">None yet.</div>')
+    + (down.length ? `<div class="ib-sec">Decals you took down (${down.length})</div>` + down.map(d => udItem(d, udBtn(d, 'yes', `${pxIcon('check')} Put Back`, ' go'))).join('') : '');
+}
+const udMine = () => myDecals().map(id => ud.subs.get(id)).filter(Boolean).sort((a, b) => b.ts - a.ts);
+function udInboxMine(seenBefore) {
+  return `<div class="ib-sec">Your decals</div>` + (udMine().map(d => {
+    const st = udStatus(d), a = ud.answers.get(d.id), says = a && a.note ? ` The admin says: "${escHtml(a.note)}"` : '';
+    return udItem(d, `<div>${st === 'yes' ? `${pxIcon('check')} Approved! It's in Insert, under Decals.` : st === 'no' ? `${pxIcon('cross')} Not approved.${says}`
+      : st === 'down' ? `${pxIcon('stop')} <b>Taken down</b> by the admin.${says}` : `${pxIcon('clock')} Waiting for the admin to check it.`}</div>`, st !== 'wait' && seenBefore[d.id] !== st);
+  }).join('') || `<div class="gs">None yet. In a game, open Insert, press Decals, then <b>Add your own</b>. It costs ${UD_TIX} Tix.</div>`);
+}
+$('site').addEventListener('click', (e) => { const t = e.target.closest('[data-ud]'); if (t) answerDecal(t.dataset.id, t.dataset.ud, t.dataset.dg); });
 
 /* ================= MULTIPLAYER =================
    Games run on the BLOCKBURG Colyseus server (the server/ folder). Each room has its own copy of
@@ -11479,6 +12061,7 @@ function hostHandle(h, conn, m) {
     case 'trowel': if (!h.dead) buildWall(new V3(...m.p), h, m.c || BC['Bright red']); break;
     case 'delete': { const g = group(); if (g.length) { sfxBy('hammer', g[0].body.position, h.hid); deleteBricks(g, h); } break; }
     case 'paint': { const g = group(); if (g.length && typeof m.c === 'string') paintBricks(g, m.c.slice(0, 9), h); break; }
+    case 'decal': { const p = part(); if (p && typeof m.id === 'string' && stickDecal(p, m.f, m.id, m.r, h)) sfxBy('clack', p.body.position, h.hid); break; }
     case 'clone': {
       const copies = cloneBricks(group(), h); if (!copies) break;
       for (const c of copies) { setMode(c, 'kinematic'); setNetDrag(c, h); }
@@ -11751,6 +12334,7 @@ function clientEvent(e) {
     }
     case 'pr': { const p = partsByNid.get(e[1]); if (p) removePart(p); break; }
     case 'pp': { const p = partsByNid.get(e[1]); if (p) paintPart(p, e[2]); break; }
+    case 'pdc': { const p = partsByNid.get(e[1]); if (p) setDecals(p, e[2]); break; }
     case 'team': { const h = who(e[1]); if (h) { setTeam(h, e[2]); ctfHud(); } break; }
     case 'ctf': ctfApply(e); break;
     case 'pa': { const p = partsByNid.get(e[1]); if (p) p.anchored = !!e[2]; break; }
@@ -12963,7 +13547,7 @@ window.__g = { makeHat, hatThumbs, openBoxShow, rollBox, BOX_HATS, RARITIES, box
   get currentPlace() { return currentPlace; }, get currentFile() { return currentFile; }, loadPlaces, get dragging() { return dragging; },
   award, playWavs, shop, enterShop, leaveShop, shopFrame, updateOutAlert, get wallet() { return wallet; }, badgeTick, spawnRocket, setAdmin, runCmd, get myBadges() { return myBadges; }, get audio() { return AC; },
   saveBaseplate, saveRoomPlace, mpPlaceOptions, weldPicked, trySit, get night() { return night; },
-  selection, hopperAct, undoRedo, openScriptEditor, closeScriptEditor, scEd, scThreads, fireScripts, setScripts, histOf, startDrag, stopDrag, insertPart, serialize, deserialize, get dragGroup() { return dragGroup; },
+  DECALS, ud, udShrink, newDecal, answerDecal, UD_PREFIX, stickDecal, decalStart, decalEnd, decalSpin, decalClick, decalAim, get decalPick() { return decalPick; }, snapBricksThumb, selection, hopperAct, undoRedo, openScriptEditor, closeScriptEditor, scEd, scThreads, fireScripts, setScripts, histOf, startDrag, stopDrag, insertPart, serialize, deserialize, get dragGroup() { return dragGroup; },
   pickAt(x, y) { mouseNDC.set(x / innerWidth * 2 - 1, -(y / innerHeight) * 2 + 1); const h = pick(); return h && (h.object.userData.part ? 'part ' + h.object.userData.part.nid : h.object.userData.hum ? 'hum ' + h.object.userData.hum.name : 'other'); },
   tick(frames) { for (let i = 0; i < frames; i++) frame(last + 1000 / 60); } };
 requestAnimationFrame(loop);
