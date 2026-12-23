@@ -9773,7 +9773,7 @@ function titleSnow() {
     if (!xmasOn()) { if (cv.isConnected) { cv.remove(); gifts.forEach(s => s.el.remove()); gifts.clear(); top.classList.remove('xmas'); } return; }
     if (siteOpen === false || document.hidden || !top.offsetParent) { last = now; return; }   // (in a game: the snow waits)
     if (now - last < 32) return;
-    const dt = Math.min(0.1, (now - last) / 1000); last = now;
+    const dt = Math.min(2, (now - last) / 1000); last = now;   // (real time, so gifts come just as often on a slow computer)
     if (top.clientWidth !== W || top.clientHeight !== H) {
       W = cv.width = top.clientWidth; H = cv.height = top.clientHeight;
       pile = Array.from({ length: Math.ceil(W / STEP) + 1 }, (_, i) => 2.5 + Math.sin(i * 0.35) + Math.sin(i * 0.13 + 2) * 1.2);
